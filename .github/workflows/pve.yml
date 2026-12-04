@@ -156,6 +156,11 @@ jobs:
           ./scripts/feeds install -a
           bash "$GITHUB_WORKSPACE/scripts/add-argon-and-localization.sh" "$GITHUB_WORKSPACE/openwrt"
 
+          # Apply the repository's audited feed-link exclusions before Kconfig.
+          # This prevents known optional-package dependency cycles from breaking
+          # defconfig while retaining every selected package source.
+          bash "$GITHUB_WORKSPACE/scripts/prepare-kconfig-feeds.sh" "$GITHUB_WORKSPACE/openwrt"
+
           # Prosody is not selected; its current recipe references Lua 5.4
           # modules absent from this stable feed. Remove only its package link.
           if ! grep -qx 'CONFIG_PACKAGE_prosody=y' .config; then
