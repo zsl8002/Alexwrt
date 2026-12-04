@@ -176,9 +176,12 @@ jobs:
           # uHTTPd-ubus. Select the complete dependency chain BEFORE
           # defconfig; selecting/re-enabling it afterwards is too late for
           # Kconfig dependency resolution and image package closure.
-          test -f package/feeds/luci/collections/luci-light/Makefile
-          test -f package/feeds/luci/collections/luci-ssl/Makefile
-          test -f package/feeds/luci/applications/luci-app-firewall/Makefile
+          # Collection Makefiles live in the feed source tree; individual
+          # feed packages are exposed as flattened symlinks under package/feeds.
+          test -f feeds/luci/collections/luci-light/Makefile
+          test -f feeds/luci/collections/luci-ssl/Makefile
+          test -f feeds/luci/applications/luci-app-firewall/Makefile
+          test -f package/feeds/luci/luci-app-firewall/Makefile
           test -f package/network/config/firewall4/Makefile
           for package in \
             firewall4 luci-app-firewall luci-light luci-ssl \
@@ -191,6 +194,7 @@ jobs:
             fi
           done
 
+          echo "Running make defconfig with the complete LuCI dependency chain..."
           make defconfig
 
           # Verify the resolved Kconfig dependency chain. Do not force options
