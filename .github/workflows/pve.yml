@@ -146,40 +146,44 @@ jobs:
             rm -f package/feeds/*/weechat-minimal
           fi
 
-          make defconfig
-          # On OpenWrt 25.12, luci-app-firewall is still provided by the
-          # pinned LuCI feed and depends on the firewall4 virtual provider.
-          # Some defconfig runs discard this explicit selection despite both
-          # package recipes being present. Reassert the two requested image
-          # packages after dependency resolution, then let the build validate
-          # their actual dependencies; do not silently omit the firewall UI.
+          # The LuCI collection metadata is explicit: luci-ssl depends on
+          # luci-light, and luci-light in turn depends on the firewall UI,
+          # admin module, PPP protocol, Bootstrap theme, rrdns, uHTTPd and
+          # uHTTPd-ubus. Select the complete dependency chain BEFORE
+          # defconfig; selecting/re-enabling it afterwards is too late for
+          # Kconfig dependency resolution and image package closure.
+          test -f package/feeds/luci/collections/luci-light/Makefile
+          test -f package/feeds/luci/collections/luci-ssl/Makefile
+          test -f package/feeds/luci/applications/luci-app-firewall/Makefile
           test -f package/network/config/firewall4/Makefile
-          test -f package/feeds/luci/luci-app-firewall/Makefile
-          for package in firewall4 luci-app-firewall; do
+          for package in \
+            firewall4 luci-app-firewall luci-light luci-ssl \
+            luci-app-package-manager luci-app-uhttpd \
+            luci-mod-admin-full luci-proto-ppp luci-theme-bootstrap \
+            rpcd-mod-rrdns uhttpd uhttpd-mod-ubus uhttpd-mod-ucode \
+            libustream-mbedtls px5g-mbedtls; do
             if ! grep -Eq "^CONFIG_PACKAGE_${package}=(y|m)$" .config; then
-              printf 'CONFIG_PACKAGE_%s=y\n' "$package" >> .config
-              echo "Re-enabled requested package: ${package}"
+              printf 'CONFIG_PACKAGE_%s=y\\n' "$package" >> .config
             fi
           done
-          grep -Eq '^CONFIG_PACKAGE_luci-app-firewall=(y|m)$' .config || {
-            echo "::error::LuCI firewall application could not be selected."
-            exit 1
-          }
-          grep -E '^CONFIG_PACKAGE_(firewall4|luci-app-firewall)=' .config
 
-          # LuCI 25.12 is served by uHTTPd. Select and verify the complete
-          # web-server chain explicitly: collection, daemon, ubus/ucode
-          # modules, HTTPS backend, and the LuCI configuration application.
+          make defconfig
+
+          # Verify the resolved Kconfig dependency chain. Do not force options
+          # after defconfig: a missing item here means a real unresolved
+          # dependency or an invalid package symbol and must stop the build.
           for package in \
-            luci-base luci-ssl luci-app-uhttpd \
+            luci-base luci-light luci-ssl luci-app-package-manager \
+            luci-app-firewall luci-app-uhttpd luci-mod-admin-full \
+            luci-proto-ppp luci-theme-bootstrap rpcd-mod-rrdns \
             uhttpd uhttpd-mod-ubus uhttpd-mod-ucode \
-            libustream-mbedtls px5g-mbedtls; do
+            libustream-mbedtls px5g-mbedtls firewall4; do
             if ! grep -qx "CONFIG_PACKAGE_${package}=y" .config; then
-              echo "::error::Required LuCI/uHTTPd package was dropped by defconfig: ${package}"
+              echo "::error::Required LuCI/uHTTPd dependency was not resolved by defconfig: ${package}"
               grep -E "^CONFIG_PACKAGE_${package}=" .config || true
               exit 1
             fi
-            echo "Verified selected web package: ${package}"
+            echo "Verified resolved web package: ${package}"
           done
 
           grep -qx 'CONFIG_PACKAGE_luci-theme-argon=y' .config || {
