@@ -171,7 +171,7 @@ jobs:
           # web-server chain explicitly: collection, daemon, ubus/ucode
           # modules, HTTPS backend, and the LuCI configuration application.
           for package in \
-            luci-light luci-base luci-ssl luci-app-uhttpd \
+            luci-base luci-ssl luci-app-uhttpd \
             uhttpd uhttpd-mod-ubus uhttpd-mod-ucode \
             libustream-mbedtls px5g-mbedtls; do
             if ! grep -qx "CONFIG_PACKAGE_${package}=y" .config; then
@@ -236,7 +236,7 @@ jobs:
           fi
           for package in \
             uhttpd uhttpd-mod-ubus uhttpd-mod-ucode \
-            luci-light luci-base luci-ssl luci-app-uhttpd \
+            luci-base luci-ssl luci-app-uhttpd \
             luci-app-firewall luci-mod-admin-full luci-proto-ppp luci-theme-bootstrap \
             rpcd rpcd-mod-file rpcd-mod-luci rpcd-mod-ucode rpcd-mod-rrdns \
             cgi-io ucode ucode-mod-fs ucode-mod-log ucode-mod-uci \
