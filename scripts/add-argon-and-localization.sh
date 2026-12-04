@@ -45,8 +45,16 @@ uci -q commit luci
 # Ensure the handler is explicitly wired instead of relying on a package
 # post-install script that may not run while building the offline rootfs.
 if [ -x /etc/init.d/uhttpd ] && [ -f /etc/config/uhttpd ] && [ -f /usr/share/ucode/luci/uhttpd.uc ]; then
+    # Explicitly retain both IPv4/IPv6 HTTP and HTTPS listeners.
+    uci -q del uhttpd.main.listen_http
+    uci -q add_list uhttpd.main.listen_http='0.0.0.0:80'
+    uci -q add_list uhttpd.main.listen_http='[::]:80'
+    uci -q del uhttpd.main.listen_https
+    uci -q add_list uhttpd.main.listen_https='0.0.0.0:443'
+    uci -q add_list uhttpd.main.listen_https='[::]:443'
     uci -q del uhttpd.main.ucode_prefix
     uci -q add_list uhttpd.main.ucode_prefix='/cgi-bin/luci=/usr/share/ucode/luci/uhttpd.uc'
+    uci -q set uhttpd.main.enabled='1'
     uci -q commit uhttpd
     /etc/init.d/uhttpd enable
 fi
