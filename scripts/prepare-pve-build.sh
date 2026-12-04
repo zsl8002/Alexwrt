@@ -40,17 +40,18 @@ grep -qx 'GO_DEFAULT_VERSION:=1.27' "$FEED_DIR/golang-values.mk"
 test -f "$FEED_DIR/golang1.27/Makefile"
 
 {
-  echo "openwrt-packages-lang-golang $(git -C "$TMP_DIR" rev-parse HEAD)"
-  echo "Go host toolchain selected: 1.27"
+  echo "openwrt-packages-lang-golang $ACTUAL_REF"
+  echo "Go host toolchain selected: 1.27.4"
 } >> "${GITHUB_WORKSPACE:-$ROOT}/upstream-commits.txt"
 
-echo "Overlaid only packages/lang/golang from OpenWrt packages master."
+echo "Overlaid only packages/lang/golang from pinned OpenWrt packages commit $ACTUAL_REF."
 GO_DEFAULT="$(sed -n 's/^GO_DEFAULT_VERSION:=//p' "$FEED_DIR/golang-values.mk" | head -n1)"
 [ "$GO_DEFAULT" = "1.27" ] || {
   echo "Unexpected default Go version: $GO_DEFAULT" >&2
   exit 1
 }
-grep -Rqs 'PKG_VERSION:=1\.27\.4' "$FEED_DIR/golang1.27" || {
+grep -qx 'GO_VERSION_MAJOR_MINOR:=1.27' "$FEED_DIR/golang1.27/Makefile" &&
+grep -qx 'GO_VERSION_PATCH:=4' "$FEED_DIR/golang1.27/Makefile" || {
   echo "Pinned Go 1.27.4 toolchain recipe was not found." >&2
   exit 1
 }
