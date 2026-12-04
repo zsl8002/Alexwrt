@@ -210,6 +210,52 @@ jobs:
           mkdir -p out
           find openwrt/bin/targets -type f \( -name '*generic*combined*.img.gz' -o -name '*generic*ext4-combined*.img.gz' -o -name '*generic*rootfs*.tar.gz' \) -exec cp -v {} out/ \;
           test -n "$(find out -type f)"
+
+          # x86 has no separate NAND-style sysupgrade artifact: its native
+          # sysupgrade handler accepts the combined disk image and writes the
+          # image partitions to the detected boot disk. Publish an explicitly
+          # named alias so users can identify the LuCI/sysupgrade download.
+          # Keep the original combined images unchanged for PVE installation.
+          while IFS= read -r image; do
+            case "$image" in
+              *generic*combined*.img.gz)
+                python3 - "$image" <<'PY'
+          import gzip, sys
+          with gzip.open(sys.argv[1], "rb") as image:
+              magic = image.read(2)
+          if magic not in (b"\\xeb\\x48", b"\\xeb\\x63"):
+              raise SystemExit(f"Unsupported x86 sysupgrade image header in {sys.argv[1]}: {magic.hex()}")
+          PY
+                name="$(basename "$image" .img.gz)"
+                cp -v "$image" "out/${name}-sysupgrade.img.gz"
+                gzip -t "out/${name}-sysupgrade.img.gz"
+                ;;
+            esac
+          done < <(find out -maxdepth 1 -type f -name '*generic*combined*.img.gz' -print | sort)
+
+          cat > out/SYSUPGRADE-README.txt <<'EOF'
+          AlexWrt PVE x86_64 - LuCI sysupgrade images
+
+          Files ending in -sysupgrade.img.gz are byte-for-byte copies of the
+          matching combined x86 disk image. OpenWrt x86 uses the combined disk
+          image format for its native sysupgrade handler; there is no separate
+          x86 sysupgrade.bin image format in the upstream target definition.
+
+          Select the file matching the VM's current boot mode:
+            -combined-sysupgrade.img.gz       = legacy BIOS / SeaBIOS
+            -combined-efi-sysupgrade.img.gz   = UEFI / OVMF
+
+          In LuCI: System -> Backup / Flash Firmware, upload the matching
+          -sysupgrade.img.gz file. Do not use a BIOS image on a UEFI VM or
+          vice versa. Before upgrading, make an external backup of the VM and
+          configuration. The x86 handler checks the disk partition layout;
+          do not force an upgrade if LuCI/sysupgrade reports a layout error.
+
+          These aliases do not make cross-distribution upgrades risk-free.
+          ImmortalWrt-to-AlexWrt package/config compatibility must be checked;
+          installed third-party packages may need reinstalling after upgrade.
+          EOF
+
           cp openwrt/.config out/config.txt
           cp base-commit.txt upstream-commits.txt out/
           cp "$GITHUB_WORKSPACE/pve-build.log" out/ 2>/dev/null || true
