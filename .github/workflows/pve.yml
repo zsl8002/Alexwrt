@@ -166,6 +166,22 @@ jobs:
             exit 1
           }
           grep -E '^CONFIG_PACKAGE_(firewall4|luci-app-firewall)=' .config
+
+          # LuCI 25.12 is served by uHTTPd. Select and verify the complete
+          # web-server chain explicitly: collection, daemon, ubus/ucode
+          # modules, HTTPS backend, and the LuCI configuration application.
+          for package in \
+            luci-light luci-base luci-ssl luci-app-uhttpd \
+            uhttpd uhttpd-mod-ubus uhttpd-mod-ucode \
+            libustream-mbedtls px5g-mbedtls; do
+            if ! grep -qx "CONFIG_PACKAGE_${package}=y" .config; then
+              echo "::error::Required LuCI/uHTTPd package was dropped by defconfig: ${package}"
+              grep -E "^CONFIG_PACKAGE_${package}=" .config || true
+              exit 1
+            fi
+            echo "Verified selected web package: ${package}"
+          done
+
           grep -qx 'CONFIG_PACKAGE_luci-theme-argon=y' .config || {
             echo "::error::Argon theme is not selected as a built-in package."
             exit 1
@@ -210,6 +226,52 @@ jobs:
           mkdir -p out
           find openwrt/bin/targets -type f \( -name '*generic*combined*.img.gz' -o -name '*generic*ext4-combined*.img.gz' -o -name '*generic*rootfs*.tar.gz' \) -exec cp -v {} out/ \;
           test -n "$(find out -type f)"
+
+          # Fail the release if the generated image manifest does not contain
+          # the web stack, Argon theme, and Chinese LuCI catalog.
+          MANIFEST="$(find openwrt/bin/targets -type f -name '*.manifest' -print -quit)"
+          if [ -z "$MANIFEST" ]; then
+            echo "::error::OpenWrt image package manifest was not generated."
+            exit 1
+          fi
+          for package in \
+            uhttpd uhttpd-mod-ubus uhttpd-mod-ucode \
+            luci-light luci-base luci-ssl luci-app-uhttpd \
+            luci-theme-argon luci-i18n-base-zh-cn luci-i18n-passwall2-zh-cn; do
+            if ! grep -Eq "^\${package}[[:space:]]+-[[:space:]]" "$MANIFEST"; then
+              echo "::error::Built image is missing required package: \${package}"
+              exit 1
+            fi
+            echo "Image manifest contains: \${package}"
+          done
+          cp "$MANIFEST" out/image.manifest
+
+          # Verify the staged root filesystem contains the actual uHTTPd
+          # init script, daemon, modules, config, and LuCI ucode entrypoint.
+          ROOTFS_UHTTPD="$(find openwrt/build_dir openwrt/staging_dir -type f -path '*/etc/init.d/uhttpd' -print -quit)"
+          if [ -z "$ROOTFS_UHTTPD" ]; then
+            echo "::error::uHTTPd init script is absent from the staged root filesystem."
+            exit 1
+          fi
+          ROOTFS_DIR="${ROOTFS_UHTTPD%/etc/init.d/uhttpd}"
+          for file in \
+            etc/config/uhttpd \
+            usr/sbin/uhttpd \
+            usr/lib/uhttpd_ubus.so \
+            usr/lib/uhttpd_ucode.so \
+            usr/share/ucode/luci/uhttpd.uc \
+            www/cgi-bin/luci; do
+            if [ ! -e "$ROOTFS_DIR/$file" ]; then
+              echo "::error::Staged root filesystem is missing: $file"
+              exit 1
+            fi
+          done
+          grep -q 'ucode_prefix' openwrt/files/etc/uci-defaults/99-alexwrt-luci-defaults || {
+            echo "::error::First-boot LuCI ucode handler setup is missing."
+            exit 1
+          }
+          echo "Verified uHTTPd runtime files and first-boot LuCI handler setup."
+
           cp openwrt/.config out/config.txt
           cp base-commit.txt upstream-commits.txt out/
           cp "$GITHUB_WORKSPACE/pve-build.log" out/ 2>/dev/null || true
