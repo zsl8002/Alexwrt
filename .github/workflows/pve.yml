@@ -244,7 +244,7 @@ jobs:
           LOG="$GITHUB_WORKSPACE/pve-build.log"
           if [ -f "$LOG" ]; then
             cp "$LOG" diagnostics/pve-build.log
-            grep -nEi '(^|[[:space:]])(WARNING:|warning:|ERROR:|error:|fatal:)|No such file or directory|undefined reference|make\\[[0-9]+\\]: \\*\\*\\*' "$LOG" > diagnostics/build-diagnostics.txt || true
+            grep -nEi '(^|[[:space:]])(WARNING:|warning:|ERROR:|error:|fatal:)|No such file or directory|undefined reference|make\[[0-9]+\]: \*\*\*' "$LOG" > diagnostics/build-diagnostics.txt || true
             {
               echo "Log bytes: $(wc -c < "$LOG")"
               echo "Warning count: $(grep -Eic 'WARNING:|warning:' "$LOG" || true)"
@@ -253,7 +253,7 @@ jobs:
               tail -n 200 diagnostics/build-diagnostics.txt || true
             } > diagnostics/summary.txt
           else
-            printf 'PVE build log was not created; failure may have occurred before preparation.\\n' > diagnostics/summary.txt
+            printf 'PVE build log was not created; failure may have occurred before preparation.\n' > diagnostics/summary.txt
           fi
       - name: Upload diagnostics (including failed builds)
         if: always()
