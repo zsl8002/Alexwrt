@@ -223,7 +223,7 @@ jobs:
           import gzip, sys
           with gzip.open(sys.argv[1], "rb") as image:
               magic = image.read(2)
-          if magic not in (b"\\xeb\\x48", b"\\xeb\\x63"):
+          if magic not in (b"\xeb\x48", b"\xeb\x63"):
               raise SystemExit(f"Unsupported x86 sysupgrade image header in {sys.argv[1]}: {magic.hex()}")
           PY
                 name="$(basename "$image" .img.gz)"
