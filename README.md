@@ -12,10 +12,10 @@
 
 ## 两条构建线
 1. AX6600：采用 ones20250 的 IPQ60xx 设备适配源码，目标固定为 qualcommax/ipq60xx JDCloud RE-CS-02。设备适配、分区布局和无线驱动不能简单替换成通用 OpenWrt 主线。
-2. PVE：每日解析 OpenWrt 最新正式稳定 release tag，以该 tag 为基础编译 x86_64。保留 OpenWrt 官方 feeds；仅将 packages feed 的 Go 工具链目录更新到上游 master（当前 Xray-core 需要 Go 1.27，而 OpenWrt 25.12 稳定 feed 默认 Go 1.26），其余 packages feed 仍使用稳定分支。ImmortalWrt 软件包生态作为兼容层逐项验证后引入，不能把 ImmortalWrt 整个发行版 feed 未经验证混入 OpenWrt 主线。
+2. PVE：每日解析 OpenWrt 最新正式稳定 release tag，以该 tag 为基础编译 x86_64。保留与该稳定版本匹配的 OpenWrt 官方 feeds；仅将 packages feed 的 Go 工具链目录覆盖为经审核并固定 SHA 的上游提交（当前固定 db68036ba5ad65a76a82c598a840089c4b57cad2，Go 1.27.4），其余 packages feed 保持稳定分支。不得直接拉取滚动 master，以保证同一源码版本可复现。ImmortalWrt 软件包生态作为兼容层逐项验证后引入，不能把 ImmortalWrt 整个发行版 feed 未经验证混入 OpenWrt 主线。
 
 ## PassWall2、依赖与签名
-PassWall2 和 passwall-packages 在构建时从上游克隆并记录 commit，优先从源码编译进固件。预选依赖包括 xray-core、sing-box、v2ray-geoip、v2ray-geosite、tcping、geoview。PVE 的 OpenWrt 25.12 软件包 feed 当前提供 Go 1.26.x，因此 PVE 构建将 Xray-core 固定到上游 26.7.11（其 go.mod 要求 Go 1.26），并使用上游公布的源码 SHA256；待基础 Go 工具链升级到 1.27 后再解除此兼容性固定。AX6600 构建不应用该 PVE 专用版本固定。
+PassWall2 和 passwall-packages 在构建时从上游克隆并记录 commit，优先从源码编译进固件。预选依赖包括 xray-core、sing-box、v2ray-geoip、v2ray-geosite、tcping、geoview。PVE 的 OpenWrt 25.12 稳定 packages feed 默认 Go 版本为 1.26；因此构建仅覆盖 Go 工具链目录为已审核并固定提交的 Go 1.27.4 配方，以满足当前固定 PassWall/Xray 源码的 Go 版本要求。该覆盖不改变其余官方 feed 包。AX6600 使用独立的固定平台源码与 PassWall 源码，不应用 PVE 的 Go 工具链覆盖。
 
 不使用 apk add --allow-untrusted，不关闭签名校验，不把本地临时 key 当作官方 key。PassWall 上游 APK feed 的签名公钥必须与实际索引签名匹配；遇到 key 下载失败、证书时间错误或验签失败时必须停止，不得绕过。
 
