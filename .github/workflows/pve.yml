@@ -25,6 +25,30 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v5
+      - name: Free runner disk space
+        run: |
+          set -Eeuo pipefail
+          echo "Disk space before cleanup:"
+          df -h /
+          # Remove large preinstalled SDKs not used by this OpenWrt cross-build.
+          # Keep the runner toolchain, Python, Node.js and GitHub Actions runtime.
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /usr/local/share/boost \
+            /usr/local/.ghcup \
+            /usr/share/swift \
+            /usr/local/share/powershell \
+            /opt/hostedtoolcache/CodeQL
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+          if command -v docker >/dev/null 2>&1; then
+            sudo docker image prune --all --force || true
+            sudo docker builder prune --all --force || true
+          fi
+          echo "Disk space after cleanup:"
+          df -h /
       - name: Install build dependencies
         run: |
           set -Eeuo pipefail
@@ -212,6 +236,33 @@ jobs:
           trap 'status=$?; tail -n 220 "$LOG"; exit "$status"' ERR
           cd openwrt
           make -j"$(nproc)" V=s >> "$LOG" 2>&1
+      - name: Preserve diagnostics even when preparation or build fails
+        if: always()
+        run: |
+          set -Eeuo pipefail
+          mkdir -p diagnostics
+          LOG="$GITHUB_WORKSPACE/pve-build.log"
+          if [ -f "$LOG" ]; then
+            cp "$LOG" diagnostics/pve-build.log
+            grep -nEi '(^|[[:space:]])(WARNING:|warning:|ERROR:|error:|fatal:)|No such file or directory|undefined reference|make\\[[0-9]+\\]: \\*\\*\\*' "$LOG" > diagnostics/build-diagnostics.txt || true
+            {
+              echo "Log bytes: $(wc -c < "$LOG")"
+              echo "Warning count: $(grep -Eic 'WARNING:|warning:' "$LOG" || true)"
+              echo "Error/fatal count: $(grep -Eic 'ERROR:|error:|fatal:|undefined reference|No such file or directory' "$LOG" || true)"
+              echo "Last 200 diagnostic lines:"
+              tail -n 200 diagnostics/build-diagnostics.txt || true
+            } > diagnostics/summary.txt
+          else
+            printf 'PVE build log was not created; failure may have occurred before preparation.\\n' > diagnostics/summary.txt
+          fi
+      - name: Upload diagnostics (including failed builds)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: AlexWrt-PVE-diagnostics-${{ github.run_number }}
+          path: diagnostics/*
+          if-no-files-found: warn
+          retention-days: 30
       - name: Summarize build diagnostics
         if: always()
         run: |
