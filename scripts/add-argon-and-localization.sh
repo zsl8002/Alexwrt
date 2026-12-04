@@ -36,9 +36,20 @@ done
 mkdir -p files/etc/uci-defaults
 cat > files/etc/uci-defaults/99-alexwrt-luci-defaults <<'EOF'
 #!/bin/sh
+# Apply the selected Chinese language and Argon theme.
 uci -q set luci.main.lang='zh_cn'
 uci -q set luci.main.mediaurlbase='/luci-static/argon'
 uci -q commit luci
+
+# OpenWrt 25.12 LuCI uses the ucode handler served by uHTTPd.
+# Ensure the handler is explicitly wired instead of relying on a package
+# post-install script that may not run while building the offline rootfs.
+if [ -x /etc/init.d/uhttpd ] && [ -f /etc/config/uhttpd ] && [ -f /usr/share/ucode/luci/uhttpd.uc ]; then
+    uci -q del uhttpd.main.ucode_prefix
+    uci -q add_list uhttpd.main.ucode_prefix='/cgi-bin/luci=/usr/share/ucode/luci/uhttpd.uc'
+    uci -q commit uhttpd
+    /etc/init.d/uhttpd enable
+fi
 exit 0
 EOF
 chmod 0755 files/etc/uci-defaults/99-alexwrt-luci-defaults
