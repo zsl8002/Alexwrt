@@ -73,7 +73,7 @@ jobs:
             install -y --no-install-recommends \
             build-essential clang flex bison g++ gawk gcc-multilib g++-multilib \
             gettext git libncurses-dev libssl-dev python3-setuptools rsync swig \
-            unzip zlib1g-dev file wget curl jq ccache
+            unzip zlib1g-dev file wget curl jq ccache qemu-utils
       - name: Resolve latest stable OpenWrt release
         id: version
         env:
@@ -210,6 +210,97 @@ jobs:
           mkdir -p out
           find openwrt/bin/targets -type f \( -name '*generic*combined*.img.gz' -o -name '*generic*ext4-combined*.img.gz' -o -name '*generic*rootfs*.tar.gz' \) -exec cp -v {} out/ \;
           test -n "$(find out -type f)"
+
+          # x86 has no separate NAND-style sysupgrade artifact: its native
+          # sysupgrade handler accepts the combined disk image and writes the
+          # image partitions to the detected boot disk. Publish an explicitly
+          # named alias so users can identify the LuCI/sysupgrade download.
+          # Keep the original combined images unchanged for PVE installation.
+          while IFS= read -r image; do
+            case "$image" in
+              *generic*combined*.img.gz)
+                python3 - "$image" <<'PY'
+          import gzip, sys
+          with gzip.open(sys.argv[1], "rb") as image:
+              magic = image.read(2)
+          if magic not in (b"\xeb\x48", b"\xeb\x63"):
+              raise SystemExit(f"Unsupported x86 sysupgrade image header in {sys.argv[1]}: {magic.hex()}")
+          PY
+                name="$(basename "$image" .img.gz)"
+                cp -v "$image" "out/${name}-sysupgrade.img.gz"
+                gzip -t "out/${name}-sysupgrade.img.gz"
+                ;;
+            esac
+          done < <(find out -maxdepth 1 -type f -name '*generic*combined*.img.gz' -print | sort)
+
+          # Create native QEMU/KVM virtual disks from every combined raw image.
+          # Keep BIOS and EFI variants separate: their partition/boot layouts differ.
+          qcow2_count=0
+          while IFS= read -r image; do
+            name="$(basename "$image" .img.gz)"
+            raw_image="$(mktemp --suffix=.img)"
+            trap 'rm -f "$raw_image"' EXIT
+            gzip -dc "$image" > "$raw_image"
+            qcow2="out/${name}.qcow2"
+            qemu-img convert -p -f raw -O qcow2 -o compat=1.1 "$raw_image" "$qcow2"
+            qemu-img check "$qcow2"
+            qemu-img info --output=json "$qcow2" > "${qcow2}.info.json"
+            python3 - "${qcow2}.info.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              info = json.load(f)
+          if info.get("format") != "qcow2":
+              raise SystemExit(f"Expected qcow2 format, got {info.get('format')!r}")
+          if not isinstance(info.get("virtual-size"), int) or info["virtual-size"] <= 0:
+              raise SystemExit("QCOW2 virtual-size is missing or invalid")
+          print(f"Validated QCOW2: virtual-size={info['virtual-size']} bytes")
+          PY
+            rm -f "$raw_image" "${qcow2}.info.json"
+            trap - EXIT
+            qcow2_count=$((qcow2_count + 1))
+          done < <(find out -maxdepth 1 -type f -name '*generic*combined*.img.gz' ! -name '*-sysupgrade.img.gz' -print | sort)
+          if ! find out -maxdepth 1 -type f -name '*combined.qcow2' -print -quit | grep -q .; then
+            echo "::error::No SeaBIOS QCOW2 image was generated."
+            exit 1
+          fi
+          if ! find out -maxdepth 1 -type f -name '*combined-efi.qcow2' -print -quit | grep -q .; then
+            echo "::error::No UEFI/OVMF QCOW2 image was generated."
+            exit 1
+          fi
+          echo "Created and validated ${qcow2_count} QCOW2 disk image(s), including SeaBIOS and UEFI variants."
+
+          cat > out/SYSUPGRADE-README.txt <<'EOF'
+          AlexWrt PVE x86_64 - LuCI sysupgrade images
+
+          Files ending in -sysupgrade.img.gz are byte-for-byte copies of the
+          matching combined x86 disk image. OpenWrt x86 uses the combined disk
+          image format for its native sysupgrade handler; there is no separate
+          x86 sysupgrade.bin image format in the upstream target definition.
+
+          QCOW2 virtual disks are generated from each combined raw disk image
+          using qemu-img. They are intended for QEMU/KVM and Proxmox VE:
+            *-generic-*-combined.qcow2       = legacy BIOS / SeaBIOS
+            *-generic-*-combined-efi.qcow2   = UEFI / OVMF
+          Choose the file matching the VM firmware. Import the QCOW2 disk into
+          PVE storage and attach it to the VM; do not upload a QCOW2 file to
+          LuCI's firmware-upgrade page. The matching combined IMG remains
+          available for direct disk import or installation.
+
+          Select the file matching the VM's current boot mode:
+            -combined-sysupgrade.img.gz       = legacy BIOS / SeaBIOS
+            -combined-efi-sysupgrade.img.gz   = UEFI / OVMF
+
+          In LuCI: System -> Backup / Flash Firmware, upload the matching
+          -sysupgrade.img.gz file. Do not use a BIOS image on a UEFI VM or
+          vice versa. Before upgrading, make an external backup of the VM and
+          configuration. The x86 handler checks the disk partition layout;
+          do not force an upgrade if LuCI/sysupgrade reports a layout error.
+
+          These aliases do not make cross-distribution upgrades risk-free.
+          ImmortalWrt-to-AlexWrt package/config compatibility must be checked;
+          installed third-party packages may need reinstalling after upgrade.
+          EOF
+
           cp openwrt/.config out/config.txt
           cp base-commit.txt upstream-commits.txt out/
           cp "$GITHUB_WORKSPACE/pve-build.log" out/ 2>/dev/null || true
