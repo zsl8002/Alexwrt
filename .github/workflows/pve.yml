@@ -163,7 +163,7 @@ jobs:
             rpcd-mod-rrdns uhttpd uhttpd-mod-ubus uhttpd-mod-ucode \
             libustream-mbedtls px5g-mbedtls; do
             if ! grep -Eq "^CONFIG_PACKAGE_${package}=(y|m)$" .config; then
-              printf 'CONFIG_PACKAGE_%s=y\\n' "$package" >> .config
+              printf 'CONFIG_PACKAGE_%s=y\n' "$package" >> .config
             fi
           done
 
