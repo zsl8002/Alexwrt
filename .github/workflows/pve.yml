@@ -238,19 +238,19 @@ jobs:
             uhttpd uhttpd-mod-ubus uhttpd-mod-ucode \
             luci-light luci-base luci-ssl luci-app-uhttpd \
             luci-theme-argon luci-i18n-base-zh-cn luci-i18n-passwall2-zh-cn; do
-            if ! grep -Eq "^\${package}[[:space:]]+-[[:space:]]" "$MANIFEST"; then
-              echo "::error::Built image is missing required package: \${package}"
+            if ! grep -Eq "^${package}[[:space:]]+-[[:space:]]" "$MANIFEST"; then
+              echo "::error::Built image is missing required package: ${package}"
               exit 1
             fi
-            echo "Image manifest contains: \${package}"
+            echo "Image manifest contains: ${package}"
           done
           cp "$MANIFEST" out/image.manifest
 
           # Verify the staged root filesystem contains the actual uHTTPd
           # init script, daemon, modules, config, and LuCI ucode entrypoint.
-          ROOTFS_UHTTPD="$(find openwrt/build_dir openwrt/staging_dir -type f -path '*/etc/init.d/uhttpd' -print -quit)"
+          ROOTFS_UHTTPD="$(find openwrt/build_dir openwrt/staging_dir -type f -path '*/root-x86/etc/init.d/uhttpd' -print -quit)"
           if [ -z "$ROOTFS_UHTTPD" ]; then
-            echo "::error::uHTTPd init script is absent from the staged root filesystem."
+            echo "::error::uHTTPd init script is absent from the staged target root filesystem."
             exit 1
           fi
           ROOTFS_DIR="${ROOTFS_UHTTPD%/etc/init.d/uhttpd}"
