@@ -241,11 +241,11 @@ jobs:
             raw_image="$(mktemp --suffix=.img)"
             trap 'rm -f "$raw_image"' EXIT
             gzip -dc "$image" > "$raw_image"
-            qcow2="out/\${name}.qcow2"
+            qcow2="out/${name}.qcow2"
             qemu-img convert -p -f raw -O qcow2 -o compat=1.1 "$raw_image" "$qcow2"
             qemu-img check "$qcow2"
-            qemu-img info --output=json "$qcow2" > "\${qcow2}.info.json"
-            python3 - "\${qcow2}.info.json" <<'PY'
+            qemu-img info --output=json "$qcow2" > "${qcow2}.info.json"
+            python3 - "${qcow2}.info.json" <<'PY'
           import json, sys
           with open(sys.argv[1], encoding="utf-8") as f:
               info = json.load(f)
@@ -255,15 +255,19 @@ jobs:
               raise SystemExit("QCOW2 virtual-size is missing or invalid")
           print(f"Validated QCOW2: virtual-size={info['virtual-size']} bytes")
           PY
-            rm -f "$raw_image" "\${qcow2}.info.json"
+            rm -f "$raw_image" "${qcow2}.info.json"
             trap - EXIT
             qcow2_count=$((qcow2_count + 1))
-          done < <(find out -maxdepth 1 -type f -name '*generic*combined*.img.gz' -print | sort)
-          if [ "$qcow2_count" -lt 2 ]; then
-            echo "::error::Expected at least BIOS and EFI combined images to produce QCOW2 files; found \${qcow2_count}."
+          done < <(find out -maxdepth 1 -type f -name '*generic*combined*.img.gz' ! -name '*-sysupgrade.img.gz' -print | sort)
+          if ! find out -maxdepth 1 -type f -name '*combined.qcow2' -print -quit | grep -q .; then
+            echo "::error::No SeaBIOS QCOW2 image was generated."
             exit 1
           fi
-          echo "Created and validated \${qcow2_count} QCOW2 disk image(s)."
+          if ! find out -maxdepth 1 -type f -name '*combined-efi.qcow2' -print -quit | grep -q .; then
+            echo "::error::No UEFI/OVMF QCOW2 image was generated."
+            exit 1
+          fi
+          echo "Created and validated ${qcow2_count} QCOW2 disk image(s), including SeaBIOS and UEFI variants."
 
           cat > out/SYSUPGRADE-README.txt <<'EOF'
           AlexWrt PVE x86_64 - LuCI sysupgrade images
@@ -275,8 +279,8 @@ jobs:
 
           QCOW2 virtual disks are generated from each combined raw disk image
           using qemu-img. They are intended for QEMU/KVM and Proxmox VE:
-            -generic-combined.qcow2       = legacy BIOS / SeaBIOS
-            -generic-combined-efi.qcow2   = UEFI / OVMF
+            *-generic-*-combined.qcow2       = legacy BIOS / SeaBIOS
+            *-generic-*-combined-efi.qcow2   = UEFI / OVMF
           Choose the file matching the VM firmware. Import the QCOW2 disk into
           PVE storage and attach it to the VM; do not upload a QCOW2 file to
           LuCI's firmware-upgrade page. The matching combined IMG remains
