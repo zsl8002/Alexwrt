@@ -305,7 +305,7 @@ jobs:
             rpcd rpcd-mod-file rpcd-mod-luci rpcd-mod-ucode rpcd-mod-rrdns \
             cgi-io ucode ucode-mod-fs ucode-mod-log ucode-mod-uci \
             ucode-mod-ubus ucode-mod-math ucode-mod-html liblucihttp-ucode \
-            libustream-mbedtls px5g-mbedtls \
+            px5g-mbedtls \
             luci-theme-argon luci-i18n-base-zh-cn luci-i18n-passwall2-zh-cn; do
             if ! grep -Eq "^${package}[[:space:]]+-[[:space:]]" "$MANIFEST"; then
               echo "::error::Built image is missing required package: ${package}"
@@ -317,7 +317,7 @@ jobs:
           # OpenWrt may suffix ABI-sensitive shared-library package names
           # (for example libubus2025/libucode2023). Validate by package-name
           # prefix rather than requiring obsolete unsuffixed names.
-          for package_prefix in libubus libblobmsg-json libucode; do
+          for package_prefix in libubus libblobmsg-json libucode libustream-mbedtls; do
             if ! grep -Eq "^${package_prefix}[^[:space:]]*[[:space:]]+-[[:space:]]" "$MANIFEST"; then
               echo "::error::Built image is missing required library package family: ${package_prefix}"
               exit 1
