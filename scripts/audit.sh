@@ -86,6 +86,7 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
   exit 3
 fi
 grep -Fq -- "--repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
+grep -Fq 'find . -maxdepth 1 -type f ! -name SHA256SUMS -print0' scripts/build.sh
 grep -Fq 'sha256sum --check SHA256SUMS' scripts/build.sh
 grep -Fq 'sha256sum --check SHA256SUMS' .github/workflows/publish.yml
 grep -Fq 'openssl pkey -pubin' .github/workflows/publish.yml
