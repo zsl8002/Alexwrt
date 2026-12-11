@@ -8,14 +8,14 @@
 - 当前初始化时检测到的最新稳定标签为 **v25.12.6**。后续以工作流运行时解析结果为准。
 - 平台：x86_64，target x86，subtarget 64，generic，兼容 PVE。
 - ImmortalWrt packages / luci feeds 固定使用与 OpenWrt 稳定系列对应的 `openwrt-25.12` 分支；OpenWrt 主源码仍来自官方标签。
-- PassWall2 默认预装；PassWall 保留为可选包（构建为独立 IPK，不默认写入系统镜像）。
+- PassWall2 默认预装；PassWall 保留为可选包（构建为独立 APK，不默认写入系统镜像）。
 - Argon 主题、TTYD Web SSH 终端、LuCI 简体中文和相关依赖纳入固件。
 - 官方生成的 x86 镜像原样保留；额外生成 QCOW2 和 x86 sysupgrade 镜像副本。
 - 每个固件文件名包含完整 OpenWrt 版本号；Release 同时发布 SHA256SUMS 和构建清单。
 
 ## 签名与校验
 
-不在仓库中保存或提交任何私钥。构建流程验证所选 OpenWrt 正式 Release / 标签信息，并为全部发行附件生成 SHA-256 校验文件。自编译 APK/IPK 的仓库签名需要专用私钥；在没有明确启用并配置 GitHub Actions Secret 前，不伪称自编译包已完成密码学签名，也不使用 `--allow-untrusted` 绕过验证。
+不在仓库中保存或提交任何私钥。构建流程验证所选 OpenWrt 正式 Release / 标签信息，并为全部发行附件生成 SHA-256 校验文件。自编译 APK/APK 的仓库签名需要专用私钥；在没有明确启用并配置 GitHub Actions Secret 前，不伪称自编译包已完成密码学签名，也不使用 `--allow-untrusted` 绕过验证。
 
 ## 发行文件
 
@@ -23,7 +23,7 @@
 - `*-combined-efi.img.gz` / `*-combined.img.gz`：磁盘镜像（UEFI / BIOS）。
 - `*.qcow2`：由对应官方 raw combined 镜像转换。
 - `*-sysupgrade.img.gz`：x86 sysupgrade 使用的 combined 磁盘镜像副本；不是 tar 包。升级前必须备份配置，并确认目标磁盘布局及 BIOS/UEFI 启动方式。
-- PassWall 可选 IPK、构建清单、SHA256SUMS。
+- PassWall 可选 APK、构建清单、SHA256SUMS。
 
 ## 触发构建
 
