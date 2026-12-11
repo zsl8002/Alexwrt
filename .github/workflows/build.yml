@@ -1,0 +1,137 @@
+name: AlexWrt Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      openwrt_tag:
+        description: "Official OpenWrt stable tag (leave empty to resolve latest stable)"
+        required: false
+        type: string
+      publish_release:
+        description: "Publish a GitHub Release after a successful build"
+        required: true
+        default: true
+        type: boolean
+  schedule:
+    - cron: "17 2 * * 1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alexwrt-x86_64-build
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Pre-build audit
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout AlexWrt
+        uses: actions/checkout@v4
+      - name: Install audit tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck yamllint
+      - name: Repository and workflow audit
+        run: |
+          bash scripts/audit.sh
+          shellcheck scripts/audit.sh scripts/build.sh
+          yamllint -d relaxed .github/workflows/build.yml
+
+  resolve:
+    name: Resolve official stable release
+    needs: audit
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Resolve and validate stable tag
+        id: version
+        env:
+          REQUESTED_TAG: ${{ inputs.openwrt_tag }}
+        run: |
+          set -euo pipefail
+          if [ -n "${REQUESTED_TAG:-}" ]; then
+            tag="$REQUESTED_TAG"
+            tag="${tag#v}"
+            tag="v$tag"
+            release="$(curl -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/openwrt/openwrt/releases/tags/$tag")"
+          else
+            release="$(curl -fsSL -H 'Accept: application/vnd.github+json' https://api.github.com/repos/openwrt/openwrt/releases/latest)"
+            tag="$(jq -r '.tag_name' <<< "$release")"
+          fi
+          jq -e '.draft == false and .prerelease == false' >/dev/null <<< "$release"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git ls-remote --exit-code --tags https://github.com/openwrt/openwrt.git "refs/tags/$tag" >/dev/null
+          version="${tag#v}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Selected official OpenWrt stable release: $tag"
+
+  build:
+    name: Build x86_64 PVE firmware
+    needs: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      OPENWRT_TAG: ${{ needs.resolve.outputs.tag }}
+      OPENWRT_VERSION: ${{ needs.resolve.outputs.version }}
+      BUILD_JOBS: "4"
+    steps:
+      - name: Checkout AlexWrt
+        uses: actions/checkout@v4
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk /usr/share/swift
+          df -h
+      - name: Install OpenWrt build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y             build-essential clang flex bison g++ gawk gcc-multilib g++-multilib             gettext git libncurses-dev libssl-dev python3 python3-setuptools             python3-pyelftools rsync swig time unzip zlib1g-dev file wget curl             libelf-dev qemu-utils
+      - name: Build official OpenWrt source with ImmortalWrt feeds
+        run: |
+          chmod +x scripts/build.sh
+          bash scripts/build.sh
+      - name: Upload build output and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlexWrt-${{ env.OPENWRT_VERSION }}-x86_64-build
+          path: |
+            build-metadata/**
+            openwrt/logs/**
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Publish versioned GitHub Release
+        if: success() && github.event_name != 'push' && (github.event_name != 'workflow_dispatch' || inputs.publish_release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ env.OPENWRT_VERSION }}
+        run: |
+          set -euo pipefail
+          release_tag="AlexWrt-$VERSION"
+          if gh release view "$release_tag" >/dev/null 2>&1; then
+            echo "Release $release_tag already exists; refusing to overwrite published firmware."
+            exit 0
+          fi
+          cat > release-notes.md <<EOF
+          # AlexWrt $VERSION — x86_64 / PVE
+
+          Source: official OpenWrt stable tag $OPENWRT_TAG.
+          Package ecosystem: ImmortalWrt openwrt-25.12 feeds.
+          Included: LuCI zh-cn, Argon, TTYD, PassWall2.
+          Optional: PassWall package and package-feed archive.
+
+          QCOW2 images are intended for new PVE virtual disks. The sysupgrade-named
+          files are x86 combined disk images; verify BIOS/UEFI and partition layout
+          before upgrading an existing installation.
+
+          Verify downloads with SHA256SUMS.
+          EOF
+          files=(build-metadata/firmware/*)
+          optional=(build-metadata/AlexWrt-PassWall-optional-packages-"$VERSION".tar.gz)
+          gh release create "$release_tag" "${files[@]}" "${optional[@]}"             --target "$GITHUB_SHA"             --title "AlexWrt OpenWrt $VERSION — x86_64"             --notes-file release-notes.md
