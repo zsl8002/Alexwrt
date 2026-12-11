@@ -177,7 +177,7 @@ while IFS= read -r repository_dir; do
   # would incorrectly make apk append /x86_64/Packages.adb.
   printf 'ndx file://%s/packages.adb\n' "$repository_dir" >> "$REPOSITORIES_FILE"
   REPOSITORY_COUNT=$((REPOSITORY_COUNT + 1))
-done < <(find "\${repository_paths[@]}" -type f -name packages.adb -printf '%h\n' | sort -u)
+done < <(find "${repository_paths[@]}" -type f -name packages.adb -printf '%h\n' | sort -u)
 if [ "$REPOSITORY_COUNT" -eq 0 ]; then
   echo "No APK repository indexes were generated." >&2
   exit 22
