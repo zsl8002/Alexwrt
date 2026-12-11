@@ -143,11 +143,13 @@ fi
 "$APK_TOOL" --root "$VERIFY_ROOT" --keys-dir "$VERIFY_KEYS" \
   --repositories-file "$REPOSITORIES_FILE" update
 
-printf 'APK_TOOL_VERSION=%s\n' "$APK_TOOL_VERSION" >> "$ROOT/build-metadata/build-info.txt"
-printf 'APK_PACKAGE_FILE_SIGNATURES=not-individually-signed\n' >> "$ROOT/build-metadata/build-info.txt"
-printf 'APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums\n' >> "$ROOT/build-metadata/build-info.txt"
-printf 'APK_REPOSITORY_INDEX_SIGNATURES=verified (%s indexes)\n' "$REPOSITORY_COUNT" >> "$ROOT/build-metadata/build-info.txt"
-printf 'FIRMWARE_UCERT_SIGNATURES=not-enabled\n' >> "$ROOT/build-metadata/build-info.txt"
+{
+  printf 'APK_TOOL_VERSION=%s\n' "$APK_TOOL_VERSION"
+  printf 'APK_PACKAGE_FILE_SIGNATURES=not-individually-signed\n'
+  printf 'APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums\n'
+  printf 'APK_REPOSITORY_INDEX_SIGNATURES=verified (%s indexes)\n' "$REPOSITORY_COUNT"
+  printf 'FIRMWARE_UCERT_SIGNATURES=not-enabled\n'
+} >> "$ROOT/build-metadata/build-info.txt"
 rm -rf "$VERIFY_ROOT" "$VERIFY_KEYS"
 rm -f "$REPOSITORIES_FILE"
 
