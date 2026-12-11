@@ -194,10 +194,11 @@ test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
   echo "APK verification root database is missing or empty." >&2
   exit 22
 }
-# Keep usermode enabled for the unprivileged CI runner and its copied target APK database.
+# The CI runner owns this temporary root directory, so apk can write its cache/database
+# without privilege escalation. apk 3.0.5 has no --usermode option; do not pass it.
 # apk update validates each local packages.adb signature; no untrusted bypass is used.
 "$APK_TOOL" --root "$VERIFY_ROOT" --keys-dir "$VERIFY_KEYS" \
-  --no-logfile --usermode --repositories-file "$REPOSITORIES_FILE" update
+  --no-logfile --repositories-file "$REPOSITORIES_FILE" update
 
 {
   printf 'APK_TOOL_VERSION=%s\n' "$APK_TOOL_VERSION"
