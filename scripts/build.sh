@@ -160,11 +160,11 @@ if [ -z "$embedded_key" ] || ! cmp -s "$SRC/public-key.pem" "$embedded_key"; the
   exit 22
 fi
 
-VERIFY_KEYS="$ROOT/build-metadata/apk-keys"
 VERIFY_ROOT="$ROOT/build-metadata/apk-verify-root"
 REPOSITORIES_FILE="$ROOT/build-metadata/apk-repositories.txt"
-mkdir -p "$VERIFY_KEYS" "$VERIFY_ROOT/etc/apk" "$VERIFY_ROOT/lib/apk/db" "$VERIFY_ROOT/var/cache/apk"
-install -m 0644 "$SRC/public-key.pem" "$VERIFY_KEYS/public-key.pem"
+mkdir -p "$VERIFY_ROOT/etc/apk/keys" "$VERIFY_ROOT/lib/apk/db" "$VERIFY_ROOT/var/cache/apk"
+# Use the same default trust-key location as an installed OpenWrt system.
+install -m 0644 "$SRC/public-key.pem" "$VERIFY_ROOT/etc/apk/keys/public-key.pem"
 
 : > "$REPOSITORIES_FILE"
 REPOSITORY_COUNT=0
@@ -173,32 +173,32 @@ if [ -d "$OUT/packages" ]; then
   repository_paths+=("$OUT/packages")
 fi
 while IFS= read -r repository_dir; do
-  printf 'file://%s\n' "$repository_dir" >> "$REPOSITORIES_FILE"
+  # APK v3's ndx scheme points directly at Packages.adb; a directory URL
+  # would incorrectly make apk append /x86_64/Packages.adb.
+  printf 'ndx file://%s/packages.adb\n' "$repository_dir" >> "$REPOSITORIES_FILE"
   REPOSITORY_COUNT=$((REPOSITORY_COUNT + 1))
-done < <(find "${repository_paths[@]}" -type f -name packages.adb -printf '%h\n' | sort -u)
+done < <(find "\${repository_paths[@]}" -type f -name packages.adb -printf '%h\n' | sort -u)
 if [ "$REPOSITORY_COUNT" -eq 0 ]; then
   echo "No APK repository indexes were generated." >&2
   exit 22
 fi
 
-# Reuse the actual, initialized APK database generated for the target rootfs.
-# A zero-byte placeholder is not a valid APK database: apk update rejects it.
-ROOTFS_APK_DB="$(find "$SRC/build_dir/target-x86_64_musl" -type f \
-  -path '*/lib/apk/db/installed' -size +0c -print -quit)"
-if [ -z "$ROOTFS_APK_DB" ]; then
-  echo "No initialized APK installed database was found in the generated target rootfs." >&2
-  exit 22
-fi
-install -m 0644 "$ROOTFS_APK_DB" "$VERIFY_ROOT/lib/apk/db/installed"
+# Initialize a clean APK database using apk's supported --initdb flow.
+# Do not copy the target-rootfs database into a synthetic host-side root.
+"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
+  add --initdb --no-network --no-scripts
 test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
-  echo "APK verification root database is missing or empty." >&2
+  echo "APK --initdb did not create an installed database." >&2
   exit 22
 }
-# The CI runner owns this temporary root directory, so apk can write its cache/database
-# without privilege escalation. apk 3.0.5 has no --usermode option; do not pass it.
-# apk update validates each local packages.adb signature; no untrusted bypass is used.
-"$APK_TOOL" --root "$VERIFY_ROOT" --keys-dir "$VERIFY_KEYS" \
-  --no-logfile --repositories-file "$REPOSITORIES_FILE" update
+test -s "$VERIFY_ROOT/etc/apk/keys/public-key.pem" || {
+  echo "APK verification public key is missing from the verification root." >&2
+  exit 22
+}
+# apk update validates every local APK v3 index against the installed trust key.
+# Package files are not individually signed; their checksums are covered by the signed index.
+"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
+  --repositories-file "$REPOSITORIES_FILE" update
 
 {
   printf 'APK_TOOL_VERSION=%s\n' "$APK_TOOL_VERSION"
@@ -208,7 +208,7 @@ test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
   printf 'APK_REPOSITORY_INDEX_SIGNATURES=verified (%s indexes)\n' "$REPOSITORY_COUNT"
   printf 'FIRMWARE_ASSET_NAMING=version-prefixed-release-assets\n'
 } >> "$ROOT/build-metadata/build-info.txt"
-rm -rf "$VERIFY_ROOT" "$VERIFY_KEYS"
+rm -rf "$VERIFY_ROOT"
 rm -f "$REPOSITORIES_FILE"
 
 shopt -s nullglob
@@ -293,6 +293,7 @@ cp "$ROOT/build-metadata/build-info.txt" "$ROOT/build-metadata/release/"
 cp "$ROOT/build-metadata/AlexWrt-APK-public-key-$OPENWRT_VERSION.pem" "$ROOT/build-metadata/release/"
 cp "$ROOT/build-metadata/AlexWrt-Firmware-usign-public-key-$OPENWRT_VERSION.pub" "$ROOT/build-metadata/release/"
 cp "$optional_archive" "$ROOT/build-metadata/release/"
+cp "$ROOT/build-metadata/build.log" "$ROOT/build-metadata/release/"
 
 (
   cd "$ROOT/build-metadata/release"
