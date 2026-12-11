@@ -106,11 +106,11 @@ grep -Fq 'APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums' scripts/build
 grep -Fq 'APK_REPOSITORY_INDEX_SIGNATURES=verified' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/' scripts/build.sh
-grep -Fq 'git apply --check "$FIRMWARE_KEY_PATCH"' scripts/build.sh
+grep -Fq "git apply --check \"\$FIRMWARE_KEY_PATCH\"" scripts/build.sh
 grep -Fq 'ROOTFS_FIRMWARE_KEY=' scripts/build.sh
-grep -Fq '"$UCERT_TOOL" -V -m "$image" -c "${image}.ucert" -p "$SRC/key-build.pub"' scripts/build.sh
+grep -Fq "\"\$UCERT_TOOL\" -V -m \"\$image\" -c \"\${image}.ucert\" -p \"\$SRC/key-build.pub\"" scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' .github/workflows/publish.yml
-grep -Fq 'AlexWrt-Firmware-usign-public-key-$VERSION.pub' .github/workflows/publish.yml
+grep -Fq "AlexWrt-Firmware-usign-public-key-\$VERSION.pub" .github/workflows/publish.yml
 grep -Fq 'etc/opkg/keys' patches/0001-base-files-install-usign-key-for-apk-image-verification.patch
 grep -Fq 'define Build/Configure' patches/0001-base-files-install-usign-key-for-apk-image-verification.patch
 if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
