@@ -75,10 +75,16 @@ if grep -Eq '^CONFIG_SIGN_EACH_PACKAGE=|^CONFIG_SIGN_FIRMWARE=' config/x86_64.co
   exit 3
 fi
 grep -Fq 'APK_TOOL_VERSION=3.0.5' scripts/build.sh
+grep -Fq 'APK_PUBLIC_KEY_EMBEDDED_IN_ROOTFS=verified' scripts/build.sh
+grep -Fq 'embedded_key=' scripts/build.sh
 grep -Fq 'APK_PACKAGE_FILE_SIGNATURES=not-individually-signed' scripts/build.sh
 grep -Fq 'APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums' scripts/build.sh
 grep -Fq 'APK_REPOSITORY_INDEX_SIGNATURES=verified' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=not-enabled' scripts/build.sh
+if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
+  echo 'BUILDBOT must remain disabled for local APK public-key embedding.' >&2
+  exit 3
+fi
 grep -Fq -- "--repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
 grep -Fq 'sha256sum --check SHA256SUMS' scripts/build.sh
 grep -Fq 'sha256sum --check SHA256SUMS' .github/workflows/publish.yml
