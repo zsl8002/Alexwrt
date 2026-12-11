@@ -45,6 +45,10 @@ required=(
   'CONFIG_PACKAGE_luci-app-ttyd=y'
   'CONFIG_PACKAGE_luci-app-passwall2=y'
   'CONFIG_PACKAGE_luci-app-passwall=m'
+  'CONFIG_SIGNED_PACKAGES=y'
+  'CONFIG_SIGN_EACH_PACKAGE=y'
+  'CONFIG_SIGN_FIRMWARE=y'
+  'CONFIG_USE_APK=y'
 )
 for option in "${required[@]}"; do
   grep -Fqx "$option" .config || {
@@ -84,6 +88,9 @@ images=("$OUT"/*-combined.img.gz "$OUT"/*-combined-efi.img.gz)
 for image in "${images[@]}"; do
   base="${image%.img.gz}"
   cp -- "$image" "${base}-sysupgrade.img.gz"
+  if [ -f "${image}.ucert" ]; then
+    cp -- "${image}.ucert" "${base}-sysupgrade.img.gz.ucert"
+  fi
   tmp_img="${base}.raw.tmp"
   gzip -dc -- "$image" > "$tmp_img"
   qemu-img convert -p -f raw -O qcow2 -o compat=1.1 "$tmp_img" "${base}.qcow2"
