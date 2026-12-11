@@ -142,7 +142,7 @@ fi
 VERIFY_KEYS="$ROOT/build-metadata/apk-keys"
 VERIFY_ROOT="$ROOT/build-metadata/apk-verify-root"
 REPOSITORIES_FILE="$ROOT/build-metadata/apk-repositories.txt"
-mkdir -p "$VERIFY_KEYS" "$VERIFY_ROOT/etc/apk" "$VERIFY_ROOT/var/cache/apk"
+mkdir -p "$VERIFY_KEYS" "$VERIFY_ROOT/etc/apk" "$VERIFY_ROOT/lib/apk/db" "$VERIFY_ROOT/var/cache/apk"
 install -m 0644 "$SRC/public-key.pem" "$VERIFY_KEYS/public-key.pem"
 
 : > "$REPOSITORIES_FILE"
