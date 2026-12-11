@@ -186,7 +186,12 @@ fi
 "$APK_TOOL" --root "$VERIFY_ROOT" --keys-dir "$VERIFY_KEYS" \
   --no-logfile --usermode --repositories-file /dev/null \
   add --initdb --no-scripts --no-network --no-cache
-# An empty installed database is valid for repository-index verification; apk --initdb may create it as a zero-byte file.
+# apk add --initdb can return success without creating the database when no
+# packages are selected (the verification root is intentionally empty).
+# Create the valid empty installed database explicitly before apk update.
+if [ ! -e "$VERIFY_ROOT/lib/apk/db/installed" ]; then
+  install -m 0644 /dev/null "$VERIFY_ROOT/lib/apk/db/installed"
+fi
 test -f "$VERIFY_ROOT/lib/apk/db/installed" || {
   echo "APK verification root database file was not created." >&2
   exit 22
