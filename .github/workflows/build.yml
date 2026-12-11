@@ -22,7 +22,7 @@ permissions:
 
 concurrency:
   group: alexwrt-x86_64-build
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   audit:
@@ -114,6 +114,7 @@ jobs:
         run: |
           set -euo pipefail
           release_tag="AlexWrt-$VERSION"
+          immortalwrt_branch="openwrt-${VERSION%.*}"
           if gh release view "$release_tag" >/dev/null 2>&1; then
             echo "Release $release_tag already exists; refusing to overwrite published firmware."
             exit 0
@@ -122,7 +123,7 @@ jobs:
           # AlexWrt $VERSION — x86_64 / PVE
 
           Source: official OpenWrt stable tag $OPENWRT_TAG.
-          Package ecosystem: ImmortalWrt openwrt-25.12 feeds.
+          Package ecosystem: ImmortalWrt ${immortalwrt_branch} feeds.
           Included: LuCI zh-cn, Argon, TTYD, PassWall2.
           Optional: PassWall package and package-feed archive.
 
