@@ -260,6 +260,7 @@ if tar -tzf "$optional_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; 
   exit 25
 fi
 install -m 0644 "$SRC/public-key.pem" "$ROOT/build-metadata/AlexWrt-APK-public-key-$OPENWRT_VERSION.pem"
+install -m 0644 "$SRC/key-build.pub" "$ROOT/build-metadata/AlexWrt-Firmware-usign-public-key-$OPENWRT_VERSION.pub"
 
 mkdir -p "$ROOT/build-metadata/firmware"
 # Publish version-prefixed firmware images only; retain upstream originals in OUT.
