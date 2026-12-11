@@ -110,6 +110,11 @@ images=("$OUT"/*-combined.img.gz "$OUT"/*-combined-efi.img.gz)
 
 # Preserve official images; add versioned sysupgrade aliases and PVE QCOW2 disks.
 for image in "${images[@]}"; do
+  image_name="$(basename "$image")"
+  [[ "$image_name" == *"$OPENWRT_VERSION"* ]] || {
+    echo "Firmware image filename is missing full version $OPENWRT_VERSION: $image_name" >&2
+    exit 23
+  }
   base="${image%.img.gz}"
   cp -- "$image" "${base}-sysupgrade.img.gz"
   if [ -f "${image}.ucert" ]; then
@@ -128,6 +133,7 @@ if [ -d "$SRC/bin/packages/x86_64" ]; then
     -C "$SRC/bin/packages" x86_64
 fi
 if [ -s "$SRC/public-key.pem" ]; then
+  openssl pkey -pubin -in "$SRC/public-key.pem" -noout
   install -m 0644 "$SRC/public-key.pem" "$ROOT/build-metadata/AlexWrt-APK-public-key-$OPENWRT_VERSION.pem"
 else
   echo "OpenWrt APK public signing key was not generated" >&2
