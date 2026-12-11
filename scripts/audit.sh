@@ -111,6 +111,7 @@ fi
 grep -Fq -- "--repositories-file /dev/null" scripts/build.sh
 grep -Fq "add --initdb --no-scripts --no-network --no-cache" scripts/build.sh
 grep -Fq 'APK verification root database was not initialized.' scripts/build.sh
+grep -Fq "mkdir -p \"\$VERIFY_KEYS\" \"\$VERIFY_ROOT/etc/apk\" \"\$VERIFY_ROOT/var/cache/apk\"" scripts/build.sh
 grep -Fq "test -s \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
 grep -Fq -- "--repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
 if ! awk '/add --initdb --no-scripts --no-network --no-cache/{initialized=1} /--repositories-file "\$REPOSITORIES_FILE" update/{if (!initialized) exit 1; verified=1} END{if (!initialized || !verified) exit 1}' scripts/build.sh; then
