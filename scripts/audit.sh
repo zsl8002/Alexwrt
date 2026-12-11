@@ -117,16 +117,16 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
   echo 'BUILDBOT must remain disabled for local APK public-key embedding.' >&2
   exit 3
 fi
-grep -Fq -- "--repositories-file /dev/null" scripts/build.sh
-grep -Fq "add --initdb --no-scripts --no-network --no-cache" scripts/build.sh
-grep -Fq -- "--no-logfile --usermode --repositories-file /dev/null" scripts/build.sh
-grep -Fq 'APK verification root database file was not created.' scripts/build.sh
-grep -Fq 'install -m 0644 /dev/null "$VERIFY_ROOT/lib/apk/db/installed"' scripts/build.sh
+grep -Fq 'ROOTFS_APK_DB="$(find "$SRC/build_dir/target-x86_64_musl"' scripts/build.sh
+grep -Fq "path '*/lib/apk/db/installed' -size +0c -print -quit)" scripts/build.sh
+grep -Fq 'No initialized APK installed database was found in the generated target rootfs.' scripts/build.sh
+grep -Fq 'install -m 0644 "$ROOTFS_APK_DB" "$VERIFY_ROOT/lib/apk/db/installed"' scripts/build.sh
+grep -Fq 'APK verification root database is missing or empty.' scripts/build.sh
 grep -Fq "mkdir -p \"\$VERIFY_KEYS\" \"\$VERIFY_ROOT/etc/apk\" \"\$VERIFY_ROOT/lib/apk/db\" \"\$VERIFY_ROOT/var/cache/apk\"" scripts/build.sh
-grep -Fq "test -f \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
+grep -Fq "test -s \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
 grep -Fq -- "--no-logfile --usermode --repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
-if ! awk '/add --initdb --no-scripts --no-network --no-cache/{initialized=1} /--repositories-file "\$REPOSITORIES_FILE" update/{if (!initialized) exit 1; verified=1} END{if (!initialized || !verified) exit 1}' scripts/build.sh; then
-  echo "APK verification root must initialize its database before apk update." >&2
+if ! awk '/ROOTFS_APK_DB=/{initialized=1} /--repositories-file "\$REPOSITORIES_FILE" update/{if (!initialized) exit 1; verified=1} END{if (!initialized || !verified) exit 1}' scripts/build.sh; then
+  echo "APK verification must copy the initialized target rootfs database before apk update." >&2
   exit 3
 fi
 grep -Fq 'find . -maxdepth 1 -type f ! -name SHA256SUMS -print0' scripts/build.sh
