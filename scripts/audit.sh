@@ -20,9 +20,9 @@ done
 grep -Fq 'https://github.com/openwrt/openwrt.git' scripts/build.sh
 grep -Fq 'https://github.com/immortalwrt/packages.git' scripts/build.sh
 grep -Fq 'https://github.com/immortalwrt/luci.git' scripts/build.sh
-grep -Fq 'packages.git;${IMMORTALWRT_BRANCH}' scripts/build.sh
-grep -Fq 'luci.git;${IMMORTALWRT_BRANCH}' scripts/build.sh
-grep -Fq 'IMMORTALWRT_BRANCH="openwrt-$SERIES"' scripts/build.sh
+grep -Fq "packages.git;\${IMMORTALWRT_BRANCH}" scripts/build.sh
+grep -Fq "luci.git;\${IMMORTALWRT_BRANCH}" scripts/build.sh
+grep -Fq "IMMORTALWRT_BRANCH=\"openwrt-\$SERIES\"" scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall2.git' scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git' scripts/build.sh
 
@@ -74,6 +74,7 @@ if grep -Eq '^CONFIG_SIGN_EACH_PACKAGE=|^CONFIG_SIGN_FIRMWARE=' config/x86_64.co
   echo "Unsupported signing Kconfig option found for the selected stable source." >&2
   exit 3
 fi
+grep -Fq 'APK_TOOL_VERSION=3.0.5' scripts/build.sh
 grep -Fq 'APK_PACKAGE_FILE_SIGNATURES=not-individually-signed' scripts/build.sh
 grep -Fq 'APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums' scripts/build.sh
 grep -Fq 'APK_REPOSITORY_INDEX_SIGNATURES=verified' scripts/build.sh
