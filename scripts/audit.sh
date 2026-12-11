@@ -40,9 +40,9 @@ fi
 grep -Fq 'chinadns-ng dns2socks geoview ipt2socks microsocks' scripts/build.sh
 grep -Fq 'shadowsocks-rust shadowsocksr-libev simple-obfs sing-box smartdns' scripts/build.sh
 grep -Fq 'tcping v2ray-geodata v2ray-plugin xray-core' scripts/build.sh
-grep -Fq 'repository_paths+=("$OUT/packages")' scripts/build.sh
-grep -Fq 'cp -aL "$OUT/packages" "$REPOSITORY_STAGE/target-packages"' scripts/build.sh
-grep -Fq 'find "$OUT" -mindepth 1 -maxdepth 1 -type f -exec cp -a -t' scripts/build.sh
+grep -Fq "repository_paths+=(\"\$OUT/packages\")" scripts/build.sh
+grep -Fq "cp -aL \"\$OUT/packages\" \"\$REPOSITORY_STAGE/target-packages\"" scripts/build.sh
+grep -Fq "find \"\$OUT\" -mindepth 1 -maxdepth 1 -type f -exec cp -a -t" scripts/build.sh
 
 # Required x86_64, LuCI, language, Argon, TTYD and PassWall2 feature selection.
 for option in \
