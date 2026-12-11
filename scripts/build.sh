@@ -212,7 +212,7 @@ cp "$optional_archive" "$ROOT/build-metadata/release/"
 
 (
   cd "$ROOT/build-metadata/release"
-  find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name FILES.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.tmp
+  find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.tmp
   mv SHA256SUMS.tmp SHA256SUMS
   sha256sum --check SHA256SUMS
 )
