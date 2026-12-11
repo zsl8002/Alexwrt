@@ -59,6 +59,11 @@ for option in \
   CONFIG_TARGET_x86_64=y \
   CONFIG_TARGET_x86_64_DEVICE_generic=y \
   CONFIG_PACKAGE_luci=y \
+  CONFIG_PACKAGE_luci-light=y \
+  CONFIG_PACKAGE_luci-base=y \
+  CONFIG_PACKAGE_luci-mod-admin-full=y \
+  CONFIG_PACKAGE_uhttpd=y \
+  CONFIG_PACKAGE_uhttpd-mod-ubus=y \
   CONFIG_LUCI_LANG_zh_Hans=y \
   CONFIG_PACKAGE_luci-i18n-base-zh-cn=y \
   CONFIG_PACKAGE_luci-i18n-passwall2-zh-cn=y \
