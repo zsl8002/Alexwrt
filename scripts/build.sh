@@ -198,7 +198,7 @@ test -f "$VERIFY_ROOT/lib/apk/db/installed" || {
 }
 # apk update validates each local packages.adb signature; no untrusted bypass is used.
 "$APK_TOOL" --root "$VERIFY_ROOT" --keys-dir "$VERIFY_KEYS" \
-  --repositories-file "$REPOSITORIES_FILE" update
+  --no-logfile --usermode --repositories-file "$REPOSITORIES_FILE" update
 
 {
   printf 'APK_TOOL_VERSION=%s\n' "$APK_TOOL_VERSION"
