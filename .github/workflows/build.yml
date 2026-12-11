@@ -132,6 +132,8 @@ jobs:
 
           Verify downloads with SHA256SUMS.
           EOF
-          files=(build-metadata/firmware/*)
-          optional=(build-metadata/AlexWrt-PassWall-optional-packages-"$VERSION".tar.gz)
-          gh release create "$release_tag" "${files[@]}" "${optional[@]}"             --target "$GITHUB_SHA"             --title "AlexWrt OpenWrt $VERSION — x86_64"             --notes-file release-notes.md
+          files=(build-metadata/release/*)
+          gh release create "$release_tag" "${files[@]}" \
+            --target "$GITHUB_SHA" \
+            --title "AlexWrt OpenWrt $VERSION — x86_64" \
+            --notes-file release-notes.md
