@@ -9,6 +9,7 @@ required_files=(
   config/x86_64.config
   scripts/build.sh
   .github/workflows/build.yml
+  .github/workflows/publish.yml
 )
 for file in "${required_files[@]}"; do
   test -s "$file" || { echo "Missing or empty required file: $file" >&2; exit 1; }
