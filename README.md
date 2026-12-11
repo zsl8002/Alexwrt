@@ -7,7 +7,7 @@
 - 默认通过 GitHub Releases API 自动解析 OpenWrt 最新正式稳定版；不使用 snapshot、master 或 RC。
 - 当前初始化时检测到的最新稳定标签为 **v25.12.6**。后续以工作流运行时解析结果为准。
 - 平台：x86_64，target x86，subtarget 64，generic，兼容 PVE。
-- ImmortalWrt packages / luci feeds 固定使用与 OpenWrt 稳定系列对应的 `openwrt-25.12` 分支；PassWall 使用该 LuCI feed 内的版本，避免重复 feed 冲突；PassWall2 使用上游项目，依赖来自 `Openwrt-Passwall/openwrt-passwall-packages`。OpenWrt 主源码仍来自官方标签。
+- ImmortalWrt packages / luci feeds 自动使用与 OpenWrt 主版本号对应的 `openwrt-X.Y` 分支（例如 25.12.6 对应 `openwrt-25.12`）；PassWall 使用该 LuCI feed 内的版本，避免重复 feed 冲突；PassWall2 使用上游项目，依赖来自 `Openwrt-Passwall/openwrt-passwall-packages`。OpenWrt 主源码仍来自官方标签。
 - PassWall2 默认预装；PassWall 保留为可选包（构建为独立 APK，不默认写入系统镜像）。
 - Argon 主题、TTYD Web SSH 终端、LuCI 简体中文和相关依赖纳入固件。
 - 官方生成的 x86 镜像原样保留；额外生成 QCOW2 和 x86 sysupgrade 镜像副本。
