@@ -27,6 +27,8 @@ for option in \
   CONFIG_TARGET_x86_64_DEVICE_generic=y \
   CONFIG_PACKAGE_luci=y \
   CONFIG_PACKAGE_luci-i18n-base-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-passwall2-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=m \
   CONFIG_PACKAGE_luci-theme-argon=y \
   CONFIG_PACKAGE_ttyd=y \
   CONFIG_PACKAGE_luci-app-ttyd=y \
@@ -38,8 +40,12 @@ for option in \
   }
 done
 
-if grep -RniE --exclude-dir=.git --exclude='*.md' -- 'BEGIN (OPENSSH|RSA|EC|PGP) PRIVATE KEY|--allow-untrusted' .; then
-  echo "Private key material or an untrusted-package bypass was found" >&2
+if grep -RniE --exclude-dir=.git --exclude='*.md' --exclude='audit.sh' -- 'BEGIN (OPENSSH|RSA|EC|PGP) PRIVATE KEY' .; then
+  echo "Private key material was found" >&2
+  exit 3
+fi
+if grep -Rni --exclude-dir=.git --exclude='*.md' --exclude='audit.sh' -- '--allow-untrusted' .; then
+  echo "An untrusted-package bypass was found" >&2
   exit 3
 fi
 
