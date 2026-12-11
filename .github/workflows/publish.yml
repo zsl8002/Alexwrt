@@ -77,8 +77,10 @@ jobs:
             echo "Private signing key found in package archive." >&2
             exit 1
           fi
-          test -n "$(find . -maxdepth 1 -type f \( -name '*-combined.img.gz' -o -name '*-combined-efi.img.gz' \) -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*.qcow2' -print -quit)"
+          test -n "$(find . -maxdepth 1 -type f -name '*-combined.img.gz' -print -quit)"
+          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.img.gz' -print -quit)"
+          test -n "$(find . -maxdepth 1 -type f -name '*-combined.qcow2' -print -quit)"
+          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.qcow2' -print -quit)"
           files=(*)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "Release artifact directory is empty." >&2
