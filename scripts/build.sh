@@ -89,6 +89,10 @@ for option in "${required[@]}"; do
     exit 20
   }
 done
+if grep -Fqx 'CONFIG_BUILDBOT=y' .config; then
+  echo "BUILDBOT must be disabled so base-files embeds the local APK public key." >&2
+  exit 21
+fi
 
 {
   echo "OPENWRT_TAG=$OPENWRT_TAG"
@@ -121,6 +125,11 @@ test "$APK_TOOL_VERSION" = "3.0.5"
 test -s "$SRC/private-key.pem"
 test -s "$SRC/public-key.pem"
 openssl pkey -pubin -in "$SRC/public-key.pem" -noout
+embedded_key="$(find "$SRC/build_dir" -type f -path '*/etc/apk/keys/public-key.pem' -print -quit)"
+if [ -z "$embedded_key" ] || ! cmp -s "$SRC/public-key.pem" "$embedded_key"; then
+  echo "The generated APK public key is missing from the target root filesystem." >&2
+  exit 22
+fi
 
 VERIFY_KEYS="$ROOT/build-metadata/apk-keys"
 VERIFY_ROOT="$ROOT/build-metadata/apk-verify-root"
@@ -145,6 +154,7 @@ fi
 
 {
   printf 'APK_TOOL_VERSION=%s\n' "$APK_TOOL_VERSION"
+  printf 'APK_PUBLIC_KEY_EMBEDDED_IN_ROOTFS=verified\n'
   printf 'APK_PACKAGE_FILE_SIGNATURES=not-individually-signed\n'
   printf 'APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums\n'
   printf 'APK_REPOSITORY_INDEX_SIGNATURES=verified (%s indexes)\n' "$REPOSITORY_COUNT"
