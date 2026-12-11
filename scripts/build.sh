@@ -199,7 +199,7 @@ REPOSITORY_STAGE="$ROOT/build-metadata/package-repositories"
 mkdir -p "$REPOSITORY_STAGE"
 cp -a "$SRC/bin/packages/x86_64" "$REPOSITORY_STAGE/"
 if [ -d "$OUT/packages" ]; then
-  cp -a "$OUT/packages" "$REPOSITORY_STAGE/target-packages"
+  cp -aL "$OUT/packages" "$REPOSITORY_STAGE/target-packages"
 fi
 tar -czf "$optional_archive" -C "$REPOSITORY_STAGE" .
 rm -rf "$REPOSITORY_STAGE"
