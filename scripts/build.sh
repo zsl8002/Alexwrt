@@ -163,7 +163,7 @@ fi
 # Initialize an empty APK database before updating repository indexes.
 # apk update opens the installed database even when only validating indexes.
 "$APK_TOOL" --root "$VERIFY_ROOT" --keys-dir "$VERIFY_KEYS" \
-  --no-logfile --repositories-file /dev/null \
+  --no-logfile --usermode --repositories-file /dev/null \
   add --initdb --no-scripts --no-network --no-cache
 test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
   echo "APK verification root database was not initialized." >&2
