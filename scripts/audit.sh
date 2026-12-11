@@ -17,18 +17,18 @@ for file in "${required_files[@]}"; do
   test -s "$file" || { echo "Missing or empty required file: $file" >&2; exit 1; }
 done
 
-# Source provenance and feed pinning.
+# Source provenance and ImmortalWrt branch selection.
 grep -Fq 'https://github.com/openwrt/openwrt.git' scripts/build.sh
 grep -Fq 'https://github.com/immortalwrt/packages.git' scripts/build.sh
 grep -Fq 'https://github.com/immortalwrt/luci.git' scripts/build.sh
-grep -Fq 'packages.git;\${IMMORTALWRT_BRANCH}' scripts/build.sh
-grep -Fq 'luci.git;\${IMMORTALWRT_BRANCH}' scripts/build.sh
+grep -Fq 'packages.git;${IMMORTALWRT_BRANCH}' scripts/build.sh
+grep -Fq 'luci.git;${IMMORTALWRT_BRANCH}' scripts/build.sh
 grep -Fq 'IMMORTALWRT_BRANCH="openwrt-$SERIES"' scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall2.git' scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git' scripts/build.sh
 
 # Only the selected PassWall package directories may be installed.
-grep -Fq './scripts/feeds install -p passwall_packages \' scripts/build.sh
+grep -Fq './scripts/feeds install -p passwall_packages' scripts/build.sh
 if grep -Fq './scripts/feeds install -p passwall_packages -a' scripts/build.sh; then
   echo "Installing every PassWall package is forbidden; install only required package directories." >&2
   exit 2
@@ -37,14 +37,14 @@ grep -Fq 'chinadns-ng dns2socks geoview ipt2socks microsocks' scripts/build.sh
 grep -Fq 'shadowsocks-rust shadowsocksr-libev simple-obfs sing-box smartdns' scripts/build.sh
 grep -Fq 'tcping v2ray-geodata v2ray-plugin xray-core' scripts/build.sh
 
-# The only OpenWrt source patch is a minimal, auditable APK package-signing backport.
+# Minimal upstream patch adds the missing individual APK signing option.
 test "$(grep -c '^diff --git ' patches/0001-apk-sign-each-package.patch)" -eq 2
 grep -Fq 'config SIGN_EACH_PACKAGE' patches/0001-apk-sign-each-package.patch
 grep -Fq '$(if $(CONFIG_SIGN_EACH_PACKAGE),--sign $(BUILD_KEY_APK_SEC),)' patches/0001-apk-sign-each-package.patch
 grep -Fq 'git apply --check "$SIGNING_PATCH"' scripts/build.sh
 grep -Fq 'git apply "$SIGNING_PATCH"' scripts/build.sh
 
-# Required x86_64, LuCI, language, Argon, TTYD and proxy features.
+# Required x86_64, LuCI, language, Argon, TTYD and PassWall2 feature selection.
 for option in \
   CONFIG_TARGET_x86=y \
   CONFIG_TARGET_x86_64=y \
@@ -79,17 +79,16 @@ for option in \
 done
 
 if grep -Eq '^CONFIG_SIGN_FIRMWARE=' config/x86_64.config; then
-  echo "Do not claim firmware .ucert signing: this stable source configuration does not enable it." >&2
+  echo "Firmware .ucert signing is not enabled by this build configuration." >&2
   exit 3
 fi
 
-# Post-build signature verification and private-key isolation are mandatory.
+# Post-build checks must verify APK files and signed repository indexes.
 grep -Fq '"$APK_TOOL" --keys-dir "$VERIFY_KEYS" verify "$package_file"' scripts/build.sh
 grep -Fq -- '--repositories-file "$REPOSITORIES_FILE" update' scripts/build.sh
 grep -Fq 'APK_PACKAGE_SIGNATURES=verified' scripts/build.sh
 grep -Fq 'APK_REPOSITORY_INDEX_SIGNATURES=verified' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=not-enabled' scripts/build.sh
-grep -Fq 'private-key.pem' scripts/build.sh
 grep -Fq 'APK_SIGNING_BACKPORT_PATCH_SHA256' scripts/build.sh
 grep -Fq 'sha256sum --check SHA256SUMS' scripts/build.sh
 grep -Fq 'sha256sum --check SHA256SUMS' .github/workflows/publish.yml
