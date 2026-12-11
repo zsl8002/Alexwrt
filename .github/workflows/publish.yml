@@ -58,7 +58,15 @@ jobs:
           set -euo pipefail
           release_tag="AlexWrt-$VERSION"
           test -d downloaded/build-metadata/release
-          files=(downloaded/build-metadata/release/*)
+          cd downloaded/build-metadata/release
+          test -s SHA256SUMS
+          sha256sum --check SHA256SUMS
+          test -s "AlexWrt-APK-public-key-$VERSION.pem"
+          openssl pkey -pubin -in "AlexWrt-APK-public-key-$VERSION.pem" -noout
+          grep -Fqx "OPENWRT_VERSION=$VERSION" build-info.txt
+          test -n "$(find . -maxdepth 1 -type f \\( -name '*-combined.img.gz' -o -name '*-combined-efi.img.gz' \\) -print -quit)"
+          test -n "$(find . -maxdepth 1 -type f -name '*.qcow2' -print -quit)"
+          files=(*)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "Release artifact directory is empty." >&2
             exit 1
