@@ -9,7 +9,6 @@ required_files=(
   config/x86_64.config
   scripts/build.sh
   scripts/audit.sh
-  patches/0001-apk-sign-each-package.patch
   .github/workflows/build.yml
   .github/workflows/publish.yml
 )
@@ -37,13 +36,6 @@ grep -Fq 'chinadns-ng dns2socks geoview ipt2socks microsocks' scripts/build.sh
 grep -Fq 'shadowsocks-rust shadowsocksr-libev simple-obfs sing-box smartdns' scripts/build.sh
 grep -Fq 'tcping v2ray-geodata v2ray-plugin xray-core' scripts/build.sh
 
-# Minimal upstream patch adds the missing individual APK signing option.
-test "$(grep -c '^diff --git ' patches/0001-apk-sign-each-package.patch)" -eq 2
-grep -Fq 'config SIGN_EACH_PACKAGE' patches/0001-apk-sign-each-package.patch
-grep -Fq '$(if $(CONFIG_SIGN_EACH_PACKAGE),--sign $(BUILD_KEY_APK_SEC),)' patches/0001-apk-sign-each-package.patch
-grep -Fq 'git apply --check "$SIGNING_PATCH"' scripts/build.sh
-grep -Fq 'git apply "$SIGNING_PATCH"' scripts/build.sh
-
 # Required x86_64, LuCI, language, Argon, TTYD and PassWall2 feature selection.
 for option in \
   CONFIG_TARGET_x86=y \
@@ -69,8 +61,6 @@ for option in \
   CONFIG_PACKAGE_luci-app-passwall=m \
   CONFIG_USE_APK=y \
   CONFIG_SIGNED_PACKAGES=y \
-  CONFIG_SIGN_EACH_PACKAGE=y \
-  CONFIG_SIGNATURE_CHECK=y \
   CONFIG_DOWNLOAD_CHECK_CERTIFICATE=y; do
   grep -Fqx "$option" config/x86_64.config || {
     echo "Missing required config option: $option" >&2
@@ -78,18 +68,17 @@ for option in \
   }
 done
 
-if grep -Eq '^CONFIG_SIGN_FIRMWARE=' config/x86_64.config; then
-  echo "Firmware .ucert signing is not enabled by this build configuration." >&2
+# This OpenWrt tag's bundled APK 3.0.5 supports signed repository indexes,
+# not individual package-file signatures or firmware .ucert signing.
+if grep -Eq '^CONFIG_SIGN_EACH_PACKAGE=|^CONFIG_SIGN_FIRMWARE=' config/x86_64.config; then
+  echo "Unsupported signing Kconfig option found for the selected stable source." >&2
   exit 3
 fi
-
-# Post-build checks must verify APK files and signed repository indexes.
-grep -Fq '"$APK_TOOL" --keys-dir "$VERIFY_KEYS" verify "$package_file"' scripts/build.sh
-grep -Fq -- '--repositories-file "$REPOSITORIES_FILE" update' scripts/build.sh
-grep -Fq 'APK_PACKAGE_SIGNATURES=verified' scripts/build.sh
+grep -Fq 'APK_PACKAGE_FILE_SIGNATURES=not-individually-signed' scripts/build.sh
+grep -Fq 'APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums' scripts/build.sh
 grep -Fq 'APK_REPOSITORY_INDEX_SIGNATURES=verified' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=not-enabled' scripts/build.sh
-grep -Fq 'APK_SIGNING_BACKPORT_PATCH_SHA256' scripts/build.sh
+grep -Fq -- '--repositories-file "$REPOSITORIES_FILE" update' scripts/build.sh
 grep -Fq 'sha256sum --check SHA256SUMS' scripts/build.sh
 grep -Fq 'sha256sum --check SHA256SUMS' .github/workflows/publish.yml
 grep -Fq 'openssl pkey -pubin' .github/workflows/publish.yml
