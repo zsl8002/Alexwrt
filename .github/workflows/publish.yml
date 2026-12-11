@@ -27,7 +27,7 @@ jobs:
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
-          artifact_name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | test("^AlexWrt-[0-9]+\.[0-9]+\.[0-9]+-x86_64-build$"))) | .name' | head -n 1)"
+          artifact_name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | test("^AlexWrt-[0-9]+\\.[0-9]+\\.[0-9]+-x86_64-build$"))) | .name' | head -n 1)"
           if [ -z "$artifact_name" ]; then
             echo "found=false" >> "$GITHUB_OUTPUT"
             echo "No build artifact in this run; nothing to publish."
