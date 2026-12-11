@@ -7,6 +7,8 @@ set -Eeuo pipefail
 ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
 SRC="$ROOT/openwrt"
 JOBS="${BUILD_JOBS:-$(nproc)}"
+SERIES="${OPENWRT_VERSION%.*}"
+IMMORTALWRT_BRANCH="openwrt-$SERIES"
 
 git clone --filter=blob:none --depth=1 --branch "$OPENWRT_TAG" https://github.com/openwrt/openwrt.git "$SRC"
 cd "$SRC"
@@ -16,8 +18,8 @@ SOURCE_COMMIT="$(git rev-parse HEAD)"
 test "$(git describe --tags --exact-match)" = "$OPENWRT_TAG"
 
 # Use the matching ImmortalWrt package and LuCI ecosystem for the same stable series.
-sed -i -E 's#^src-git packages .*#src-git packages https://github.com/immortalwrt/packages.git^openwrt-25.12#' feeds.conf.default
-sed -i -E 's#^src-git luci .*#src-git luci https://github.com/immortalwrt/luci.git^openwrt-25.12#' feeds.conf.default
+sed -i -E "s#^src-git packages .*#src-git packages https://github.com/immortalwrt/packages.git^${IMMORTALWRT_BRANCH}#" feeds.conf.default
+sed -i -E "s#^src-git luci .*#src-git luci https://github.com/immortalwrt/luci.git^${IMMORTALWRT_BRANCH}#" feeds.conf.default
 cat >> feeds.conf.default <<'EOF'
 src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git
 src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git
@@ -61,6 +63,7 @@ mkdir -p "$ROOT/build-metadata"
   echo "OPENWRT_TAG=$OPENWRT_TAG"
   echo "OPENWRT_VERSION=$OPENWRT_VERSION"
   echo "OPENWRT_SOURCE_COMMIT=$SOURCE_COMMIT"
+  echo "IMMORTALWRT_BRANCH=$IMMORTALWRT_BRANCH"
   echo "BUILD_UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo
   echo "[feeds]"
