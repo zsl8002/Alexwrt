@@ -32,6 +32,10 @@ fi
 grep -Fq 'CONFIG_LUCI_LANG_zh_Hans=y' config/x86_64.config
 grep -Fq 'public-key.pem' scripts/build.sh
 grep -Fq 'build-metadata/build.log' scripts/build.sh
+grep -Fq 'image_name' scripts/build.sh
+grep -Fq 'CONFIG_SIGN_FIRMWARE=n' config/x86_64.config
+grep -Fq 'sha256sum --check SHA256SUMS' .github/workflows/publish.yml
+grep -Fq 'openssl pkey -pubin' .github/workflows/publish.yml
 
 for option in \
   CONFIG_TARGET_x86=y \
