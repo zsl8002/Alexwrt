@@ -1,7 +1,7 @@
 diff --git a/package/base-files/Makefile b/package/base-files/Makefile
 --- a/package/base-files/Makefile
 +++ b/package/base-files/Makefile
-@@ -1,26 +1,35 @@
+@@ -1,28 +1,37 @@
  Build/Compile = $(Build/Compile/Default)
  
 +ifdef CONFIG_SIGNED_PACKAGES
