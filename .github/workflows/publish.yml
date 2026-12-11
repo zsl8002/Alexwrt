@@ -90,7 +90,7 @@ jobs:
 
           Source: official OpenWrt stable tag v$VERSION.
           Included: LuCI zh-cn, Argon, TTYD, PassWall2.
-          Optional: PassWall package and signed APK package-feed archive.
+          Optional: PassWall package with its same-build signed APK repositories.
 
           QCOW2 images are intended for new PVE virtual disks. The sysupgrade-named
           files are x86 combined disk images; verify BIOS/UEFI and partition layout
