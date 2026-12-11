@@ -6,6 +6,7 @@ cd "$ROOT"
 
 required_files=(
   README.md
+  .yamllint
   config/x86_64.config
   scripts/build.sh
   scripts/audit.sh
@@ -30,6 +31,8 @@ grep -Fq 'alexwrt-x86_64-build-v3' .github/workflows/build.yml
 grep -Fq 'contents: read' .github/workflows/build.yml
 grep -Fq 'contents: write' .github/workflows/build.yml
 grep -Fq 'actions: read' .github/workflows/publish.yml
+grep -Fq 'line-length: disable' .yamllint
+grep -Fq 'yamllint -c .yamllint' .github/workflows/build.yml
 
 # Only the selected PassWall package directories may be installed.
 grep -Fq './scripts/feeds install -p passwall_packages' scripts/build.sh
