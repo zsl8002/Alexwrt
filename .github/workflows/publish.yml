@@ -60,6 +60,9 @@ jobs:
           test -d downloaded/build-metadata/release
           cd downloaded/build-metadata/release
           test -s SHA256SUMS
+          test -s FILES.txt
+          grep -Fqx "build-info.txt" FILES.txt
+          grep -Fqx "FILES.txt" FILES.txt
           sha256sum --check SHA256SUMS
           test -s "AlexWrt-APK-public-key-$VERSION.pem"
           openssl pkey -pubin -in "AlexWrt-APK-public-key-$VERSION.pem" -noout
