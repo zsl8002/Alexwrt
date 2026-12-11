@@ -70,6 +70,12 @@ jobs:
           grep -Fqx "APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums" build-info.txt
           grep -Eq '^APK_REPOSITORY_INDEX_SIGNATURES=verified \([0-9]+ indexes\)$' build-info.txt
           grep -Fqx "FIRMWARE_UCERT_SIGNATURES=not-enabled" build-info.txt
+          grep -Fqx "FIRMWARE_ASSET_NAMING=version-prefixed-release-assets" build-info.txt
+          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.img.gz" -print -quit)"
+          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.img.gz" -print -quit)"
+          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.qcow2" -print -quit)"
+          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.qcow2" -print -quit)"
+          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-sysupgrade.img.gz" -print -quit)"
           package_archive="AlexWrt-PassWall-APK-repositories-$VERSION.tar.gz"
           test -s "$package_archive"
           tar -tzf "$package_archive" >/dev/null
