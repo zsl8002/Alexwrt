@@ -64,7 +64,8 @@ jobs:
           test -s "AlexWrt-APK-public-key-$VERSION.pem"
           openssl pkey -pubin -in "AlexWrt-APK-public-key-$VERSION.pem" -noout
           grep -Fqx "OPENWRT_VERSION=$VERSION" build-info.txt
-          grep -Eq '^APK_PACKAGE_SIGNATURES=verified \([0-9]+ packages\)$' build-info.txt
+          grep -Fqx "APK_PACKAGE_FILE_SIGNATURES=not-individually-signed" build-info.txt
+          grep -Fqx "APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums" build-info.txt
           grep -Eq '^APK_REPOSITORY_INDEX_SIGNATURES=verified \([0-9]+ indexes\)$' build-info.txt
           grep -Fqx "FIRMWARE_UCERT_SIGNATURES=not-enabled" build-info.txt
           package_archive="AlexWrt-PassWall-APK-repositories-$VERSION.tar.gz"
