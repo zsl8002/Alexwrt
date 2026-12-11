@@ -42,6 +42,7 @@ required=(
   'CONFIG_PACKAGE_luci-i18n-passwall2-zh-cn=y'
   'CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=m'
   'CONFIG_PACKAGE_luci-theme-argon=y'
+  'CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn=y'
   'CONFIG_PACKAGE_ttyd=y'
   'CONFIG_PACKAGE_luci-app-ttyd=y'
   'CONFIG_PACKAGE_luci-app-passwall2=y'
