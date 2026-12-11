@@ -194,6 +194,7 @@ test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
   echo "APK verification root database is missing or empty." >&2
   exit 22
 }
+# Keep usermode enabled for the unprivileged CI runner and its copied target APK database.
 # apk update validates each local packages.adb signature; no untrusted bypass is used.
 "$APK_TOOL" --root "$VERIFY_ROOT" --keys-dir "$VERIFY_KEYS" \
   --no-logfile --usermode --repositories-file "$REPOSITORIES_FILE" update
