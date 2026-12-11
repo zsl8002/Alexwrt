@@ -171,8 +171,11 @@ rm -rf "$VERIFY_ROOT" "$VERIFY_KEYS"
 rm -f "$REPOSITORIES_FILE"
 
 shopt -s nullglob
-images=("$OUT"/*-combined.img.gz "$OUT"/*-combined-efi.img.gz)
-(("${#images[@]}" > 0)) || { echo "No x86 combined images were generated" >&2; exit 23; }
+bios_images=("$OUT"/*-combined.img.gz)
+efi_images=("$OUT"/*-combined-efi.img.gz)
+(("${#bios_images[@]}" > 0)) || { echo "No BIOS combined image was generated" >&2; exit 23; }
+(("${#efi_images[@]}" > 0)) || { echo "No UEFI combined image was generated" >&2; exit 24; }
+images=("${bios_images[@]}" "${efi_images[@]}")
 
 # Preserve official images; add versioned x86 sysupgrade copies and PVE QCOW2 disks.
 for image in "${images[@]}"; do
