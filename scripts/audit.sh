@@ -124,7 +124,7 @@ grep -Fq 'APK verification root database file was not created.' scripts/build.sh
 grep -Fq 'install -m 0644 /dev/null "$VERIFY_ROOT/lib/apk/db/installed"' scripts/build.sh
 grep -Fq "mkdir -p \"\$VERIFY_KEYS\" \"\$VERIFY_ROOT/etc/apk\" \"\$VERIFY_ROOT/lib/apk/db\" \"\$VERIFY_ROOT/var/cache/apk\"" scripts/build.sh
 grep -Fq "test -f \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
-grep -Fq -- "--repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
+grep -Fq -- "--no-logfile --usermode --repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
 if ! awk '/add --initdb --no-scripts --no-network --no-cache/{initialized=1} /--repositories-file "\$REPOSITORIES_FILE" update/{if (!initialized) exit 1; verified=1} END{if (!initialized || !verified) exit 1}' scripts/build.sh; then
   echo "APK verification root must initialize its database before apk update." >&2
   exit 3
