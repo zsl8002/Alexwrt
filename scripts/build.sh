@@ -118,13 +118,13 @@ make -j"$JOBS" V=s
 OUT="$SRC/bin/targets/x86/64"
 test -d "$OUT"
 
-# OpenWrt 25.12.6 / APK 3.0.5 signs repository indexes. Individual APK
-# signatures are not supported by this bundled apk mkpkg version. Verify every
-# generated repository index with the same public key embedded into the firmware.
+# Use the APK tool version shipped by the selected OpenWrt stable tag.
+# This build signs repository indexes and does not assume individual APK signing support.
 APK_TOOL="$SRC/staging_dir/host/bin/apk"
 test -x "$APK_TOOL"
 APK_TOOL_VERSION="$(sed -n 's/^PKG_VERSION=//p' "$SRC/package/system/apk/Makefile" | head -n 1)"
-test "$APK_TOOL_VERSION" = "3.0.5"
+test -n "$APK_TOOL_VERSION"
+[[ "$APK_TOOL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 test -s "$SRC/private-key.pem"
 test -s "$SRC/public-key.pem"
 openssl pkey -pubin -in "$SRC/public-key.pem" -noout
