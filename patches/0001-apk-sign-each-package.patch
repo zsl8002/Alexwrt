@@ -14,7 +14,7 @@ diff --git a/config/Config-build.in b/config/Config-build.in
 +		default y
 +		help
 +		  Sign also the individual package .apk file.
-+		  This allows installing self-compiled packages without --allow-untrusted.
++		  This allows installing self-compiled packages using the matching build key.
  
  	comment "General build options"
 diff --git a/include/package-pack.mk b/include/package-pack.mk
