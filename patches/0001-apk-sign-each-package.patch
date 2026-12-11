@@ -20,7 +20,7 @@ diff --git a/config/Config-build.in b/config/Config-build.in
 diff --git a/include/package-pack.mk b/include/package-pack.mk
 --- a/include/package-pack.mk
 +++ b/include/package-pack.mk
-@@ -603,5 +603,6 @@
+@@ -604,5 +604,6 @@
  	  $$(APK_SCRIPTS_$(1)) \
  	  --info "depends:$$(foreach depends,$$(subst $$(comma),$$(space),$$(subst $$(space),,$$(subst $$(paren_right),,$$(subst $$(paren_left),,$$(Package/$(1)/DEPENDS))))),$$(depends))" \
  	  --files "$$(IDIR_$(1))" \
