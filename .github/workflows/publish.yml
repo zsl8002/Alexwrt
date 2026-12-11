@@ -65,6 +65,7 @@ jobs:
           openssl pkey -pubin -in "AlexWrt-APK-public-key-$VERSION.pem" -noout
           grep -Fqx "OPENWRT_VERSION=$VERSION" build-info.txt
           grep -Fqx "APK_TOOL_VERSION=3.0.5" build-info.txt
+          grep -Fqx "APK_PUBLIC_KEY_EMBEDDED_IN_ROOTFS=verified" build-info.txt
           grep -Fqx "APK_PACKAGE_FILE_SIGNATURES=not-individually-signed" build-info.txt
           grep -Fqx "APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums" build-info.txt
           grep -Eq '^APK_REPOSITORY_INDEX_SIGNATURES=verified \([0-9]+ indexes\)$' build-info.txt
