@@ -105,6 +105,8 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
 fi
 grep -Fq -- "--repositories-file /dev/null" scripts/build.sh
 grep -Fq "add --initdb --no-scripts --no-network --no-cache" scripts/build.sh
+grep -Fq 'APK verification root database was not initialized.' scripts/build.sh
+grep -Fq 'test -s "$VERIFY_ROOT/lib/apk/db/installed"' scripts/build.sh
 grep -Fq -- "--repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
 if ! awk '/add --initdb --no-scripts --no-network --no-cache/{initialized=1} /--repositories-file "\$REPOSITORIES_FILE" update/{if (!initialized) exit 1; verified=1} END{if (!initialized || !verified) exit 1}' scripts/build.sh; then
   echo "APK verification root must initialize its database before apk update." >&2
