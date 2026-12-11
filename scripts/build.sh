@@ -239,10 +239,12 @@ find "$OUT" -mindepth 1 -maxdepth 1 -type f \
 cp "$ROOT/build-metadata/build-info.txt" "$ROOT/build-metadata/firmware/"
 (
   cd "$ROOT/build-metadata/firmware"
+  manifest_tmp="$ROOT/build-metadata/FILES.txt.tmp"
   {
     find . -maxdepth 1 -type f ! -name FILES.txt -printf '%f\n'
     printf 'FILES.txt\n'
-  } | sort > FILES.txt
+  } | sort > "$manifest_tmp"
+  mv "$manifest_tmp" FILES.txt
 )
 
 mkdir -p "$ROOT/build-metadata/release"
