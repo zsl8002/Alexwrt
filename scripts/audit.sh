@@ -121,6 +121,7 @@ grep -Fq -- "--repositories-file /dev/null" scripts/build.sh
 grep -Fq "add --initdb --no-scripts --no-network --no-cache" scripts/build.sh
 grep -Fq -- "--no-logfile --usermode --repositories-file /dev/null" scripts/build.sh
 grep -Fq 'APK verification root database file was not created.' scripts/build.sh
+grep -Fq 'install -m 0644 /dev/null "$VERIFY_ROOT/lib/apk/db/installed"' scripts/build.sh
 grep -Fq "mkdir -p \"\$VERIFY_KEYS\" \"\$VERIFY_ROOT/etc/apk\" \"\$VERIFY_ROOT/lib/apk/db\" \"\$VERIFY_ROOT/var/cache/apk\"" scripts/build.sh
 grep -Fq "test -f \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
 grep -Fq -- "--repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
