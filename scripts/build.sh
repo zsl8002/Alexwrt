@@ -18,8 +18,8 @@ SOURCE_COMMIT="$(git rev-parse HEAD)"
 test "$(git describe --tags --exact-match)" = "$OPENWRT_TAG"
 
 # Use the matching ImmortalWrt package and LuCI ecosystem for the same stable series.
-sed -i -E "s#^src-git packages .*#src-git packages https://github.com/immortalwrt/packages.git^${IMMORTALWRT_BRANCH}#" feeds.conf.default
-sed -i -E "s#^src-git luci .*#src-git luci https://github.com/immortalwrt/luci.git^${IMMORTALWRT_BRANCH}#" feeds.conf.default
+sed -i -E "s#^src-git packages .*#src-git packages https://github.com/immortalwrt/packages.git;${IMMORTALWRT_BRANCH}#" feeds.conf.default
+sed -i -E "s#^src-git luci .*#src-git luci https://github.com/immortalwrt/luci.git;${IMMORTALWRT_BRANCH}#" feeds.conf.default
 cat >> feeds.conf.default <<'EOF'
 src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git
 src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git
