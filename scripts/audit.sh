@@ -25,6 +25,11 @@ grep -Fq "luci.git;\${IMMORTALWRT_BRANCH}" scripts/build.sh
 grep -Fq "IMMORTALWRT_BRANCH=\"openwrt-\$SERIES\"" scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall2.git' scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git' scripts/build.sh
+grep -Fq 'alexwrt-audit-only' .github/workflows/build.yml
+grep -Fq 'alexwrt-x86_64-build-v3' .github/workflows/build.yml
+grep -Fq 'contents: read' .github/workflows/build.yml
+grep -Fq 'contents: write' .github/workflows/build.yml
+grep -Fq 'actions: read' .github/workflows/publish.yml
 
 # Only the selected PassWall package directories may be installed.
 grep -Fq './scripts/feeds install -p passwall_packages' scripts/build.sh
