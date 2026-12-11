@@ -82,8 +82,8 @@ for option in \
   }
 done
 
-# This OpenWrt tag's bundled APK 3.0.5 supports signed repository indexes,
-# not individual package-file signatures or firmware .ucert signing.
+# The build guarantees signed repository indexes; it does not configure
+# individual APK-file signatures or firmware .ucert signing.
 if grep -Eq '^CONFIG_SIGN_EACH_PACKAGE=|^CONFIG_SIGN_FIRMWARE=' config/x86_64.config; then
   echo "Unsupported signing Kconfig option found for the selected stable source." >&2
   exit 3
