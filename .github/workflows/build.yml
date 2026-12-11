@@ -87,8 +87,13 @@ jobs:
         uses: actions/checkout@v7
       - name: Free runner disk space
         run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk /usr/share/swift
+          timeout 120s sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk /usr/share/swift || true
           df -h
+          available_gb="$(df -BG --output=avail "$GITHUB_WORKSPACE" | tail -n 1 | tr -dc '0-9')"
+          if [ "$available_gb" -lt 10 ]; then
+            echo "Insufficient free disk space for OpenWrt build: ${available_gb}G available" >&2
+            exit 1
+          fi
       - name: Install OpenWrt build dependencies
         run: |
           sudo apt-get update
