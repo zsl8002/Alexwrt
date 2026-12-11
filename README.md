@@ -12,6 +12,7 @@
 - Argon 主题、TTYD Web SSH 终端、LuCI 简体中文和相关依赖纳入固件。
 - 官方生成的 x86 镜像原样保留；额外生成 QCOW2 和 x86 sysupgrade 镜像副本。
 - 每个固件文件名包含完整 OpenWrt 版本号；Release 同时发布 SHA256SUMS 和构建清单。
+- Actions Artifact 保存完整构建日志；Release 发布前重新校验 SHA256SUMS、APK 公钥和 BIOS/UEFI 镜像及 QCOW2 文件。
 
 ## 签名与校验
 
