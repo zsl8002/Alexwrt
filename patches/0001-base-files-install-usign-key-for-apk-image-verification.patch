@@ -1,7 +1,7 @@
 diff --git a/package/base-files/Makefile b/package/base-files/Makefile
 --- a/package/base-files/Makefile
 +++ b/package/base-files/Makefile
-@@ -121,3 +121,13 @@
+@@ -121,9 +121,27 @@
  Build/Compile = $(Build/Compile/Default)
  
 +ifdef CONFIG_SIGNED_PACKAGES
@@ -15,14 +15,12 @@ diff --git a/package/base-files/Makefile b/package/base-files/Makefile
 +endif
 +
  ifneq ($(CONFIG_USE_APK),)
-@@ -123,7 +133,15 @@
- ifneq ($(CONFIG_USE_APK),)
  ifndef CONFIG_BUILDBOT
 +ifdef CONFIG_SIGNED_PACKAGES
 +  define Package/base-files/install-key
 +	mkdir -p $(1)/etc/apk/keys $(1)/etc/opkg/keys
 +	$(CP) $(BUILD_KEY_APK_PUB) $(1)/etc/apk/keys/
-+	$(CP) $(BUILD_KEY).pub $(1)/etc/opkg/keys/`$(STAGING_DIR_HOST)/bin/usign -F -p $(BUILD_KEY).pub`
++	$(CP) $(BUILD_KEY).pub $(1)/etc/opkg/keys/`$(STAGING_DIR_HOST)/bin/usign -F -p $(BUILD_KEY.pub)`
 +  endef
 +else
    define Package/base-files/install-key
