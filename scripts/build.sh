@@ -285,6 +285,7 @@ mkdir -p "$ROOT/build-metadata/release"
 cp -a "$ROOT/build-metadata/firmware/." "$ROOT/build-metadata/release/"
 cp "$ROOT/build-metadata/build-info.txt" "$ROOT/build-metadata/release/"
 cp "$ROOT/build-metadata/AlexWrt-APK-public-key-$OPENWRT_VERSION.pem" "$ROOT/build-metadata/release/"
+cp "$ROOT/build-metadata/AlexWrt-Firmware-usign-public-key-$OPENWRT_VERSION.pub" "$ROOT/build-metadata/release/"
 cp "$optional_archive" "$ROOT/build-metadata/release/"
 
 (
