@@ -100,7 +100,13 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
   echo 'BUILDBOT must remain disabled for local APK public-key embedding.' >&2
   exit 3
 fi
+grep -Fq -- "--repositories-file /dev/null" scripts/build.sh
+grep -Fq "add --initdb --no-scripts --no-network --no-cache" scripts/build.sh
 grep -Fq -- "--repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
+if ! awk '/add --initdb --no-scripts --no-network --no-cache/{initialized=1} /--repositories-file "\$REPOSITORIES_FILE" update/{if (!initialized) exit 1; verified=1} END{if (!initialized || !verified) exit 1}' scripts/build.sh; then
+  echo "APK verification root must initialize its database before apk update." >&2
+  exit 3
+fi
 grep -Fq 'find . -maxdepth 1 -type f ! -name SHA256SUMS -print0' scripts/build.sh
 grep -Fq 'sha256sum --check SHA256SUMS' scripts/build.sh
 grep -Fq 'sha256sum --check SHA256SUMS' .github/workflows/publish.yml
