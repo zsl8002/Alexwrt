@@ -182,23 +182,26 @@ efi_images=("$OUT"/*-combined-efi.img.gz)
 (("${#efi_images[@]}" > 0)) || { echo "No UEFI combined image was generated" >&2; exit 24; }
 images=("${bios_images[@]}" "${efi_images[@]}")
 
-# Preserve official images; add versioned x86 sysupgrade copies and PVE QCOW2 disks.
+# Preserve upstream image names and add explicitly versioned release aliases.
 for image in "${images[@]}"; do
   image_name="$(basename "$image")"
-  [[ "$image_name" == *"$OPENWRT_VERSION"* ]] || {
-    echo "Firmware image filename is missing full version $OPENWRT_VERSION: $image_name" >&2
+  versioned_image="$OUT/openwrt-$OPENWRT_VERSION-${image_name#openwrt-}"
+  versioned_base="${versioned_image%.img.gz}"
+  [[ "$(basename "$versioned_image")" == *"$OPENWRT_VERSION"* ]] || {
+    echo "Versioned firmware filename generation failed: $versioned_image" >&2
     exit 24
   }
-  base="${image%.img.gz}"
-  cp -- "$image" "${base}-sysupgrade.img.gz"
+  cp -- "$image" "$versioned_image"
+  cp -- "$image" "${versioned_base}-sysupgrade.img.gz"
   if [ -f "${image}.ucert" ]; then
-    cp -- "${image}.ucert" "${base}-sysupgrade.img.gz.ucert"
+    cp -- "${image}.ucert" "${versioned_image}.ucert"
+    cp -- "${image}.ucert" "${versioned_base}-sysupgrade.img.gz.ucert"
   fi
-  tmp_img="${base}.raw.tmp"
+  tmp_img="${versioned_base}.raw.tmp"
   gzip -dc -- "$image" > "$tmp_img"
-  qemu-img convert -p -f raw -O qcow2 -o compat=1.1 "$tmp_img" "${base}.qcow2"
+  qemu-img convert -p -f raw -O qcow2 -o compat=1.1 "$tmp_img" "${versioned_base}.qcow2"
   rm -f -- "$tmp_img"
-  qemu-img check "${base}.qcow2"
+  qemu-img check "${versioned_base}.qcow2"
 done
 
 # Export the same-build APK repositories needed for optional PassWall installation.
