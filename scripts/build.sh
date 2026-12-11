@@ -155,6 +155,11 @@ if [ "$REPOSITORY_COUNT" -eq 0 ]; then
   exit 22
 fi
 
+# Initialize an empty APK database before updating repository indexes.
+# apk update opens the installed database even when only validating indexes.
+"$APK_TOOL" --root "$VERIFY_ROOT" --keys-dir "$VERIFY_KEYS" \
+  --no-logfile --repositories-file /dev/null \
+  add --initdb --no-scripts --no-network --no-cache
 # apk update validates each local packages.adb signature; no untrusted bypass is used.
 "$APK_TOOL" --root "$VERIFY_ROOT" --keys-dir "$VERIFY_KEYS" \
   --repositories-file "$REPOSITORIES_FILE" update
