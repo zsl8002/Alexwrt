@@ -24,7 +24,7 @@
 - `*-combined-efi.img.gz` / `*-combined.img.gz`：磁盘镜像（UEFI / BIOS）。
 - `*.qcow2`：由对应官方 raw combined 镜像转换。
 - `*-sysupgrade.img.gz`：x86 sysupgrade 使用的 combined 磁盘镜像副本；不是 tar 包。升级前必须备份配置，并确认目标磁盘布局及 BIOS/UEFI 启动方式。
-- PassWall/PassWall2 同次构建 APK 软件仓库（含依赖）、对应 APK 公钥、构建清单、完整构建日志、SHA256SUMS。
+- PassWall/PassWall2 同次构建 APK 软件仓库（含依赖和目标内核包）、对应 APK 公钥、构建清单、完整构建日志、SHA256SUMS。
 
 ## 触发构建
 
