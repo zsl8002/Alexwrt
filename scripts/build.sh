@@ -142,14 +142,14 @@ install -m 0644 "$SRC/public-key.pem" "$VERIFY_KEYS/public-key.pem"
 
 : > "$REPOSITORIES_FILE"
 REPOSITORY_COUNT=0
-while IFS= read -r repository_dir; do
-  printf 'file://%s\n' "$repository_dir" >> "$REPOSITORIES_FILE"
-  REPOSITORY_COUNT=$((REPOSITORY_COUNT + 1))
 repository_paths=("$SRC/bin/packages/x86_64")
 if [ -d "$OUT/packages" ]; then
   repository_paths+=("$OUT/packages")
 fi
-done < <(find "${repository_paths[@]}" -type f -name packages.adb -printf '%h\\n' | sort -u)
+while IFS= read -r repository_dir; do
+  printf 'file://%s\n' "$repository_dir" >> "$REPOSITORIES_FILE"
+  REPOSITORY_COUNT=$((REPOSITORY_COUNT + 1))
+done < <(find "${repository_paths[@]}" -type f -name packages.adb -printf '%h\n' | sort -u)
 if [ "$REPOSITORY_COUNT" -eq 0 ]; then
   echo "No APK repository indexes were generated." >&2
   exit 22
