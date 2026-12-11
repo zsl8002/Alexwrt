@@ -221,7 +221,11 @@ fi
 install -m 0644 "$SRC/public-key.pem" "$ROOT/build-metadata/AlexWrt-APK-public-key-$OPENWRT_VERSION.pem"
 
 mkdir -p "$ROOT/build-metadata/firmware"
-find "$OUT" -mindepth 1 -maxdepth 1 -type f -exec cp -a -t "$ROOT/build-metadata/firmware" -- {} +
+# Publish version-prefixed firmware images only; retain upstream originals in OUT.
+find "$OUT" -mindepth 1 -maxdepth 1 -type f \
+  ! -name 'openwrt-x86-64-generic-*.img.gz' \
+  ! -name 'openwrt-x86-64-generic-*.img.gz.ucert' \
+  -exec cp -a -t "$ROOT/build-metadata/firmware" -- {} +
 (
   cd "$ROOT/build-metadata/firmware"
   find . -maxdepth 1 -type f -printf '%f\n' | sort > FILES.txt
