@@ -85,7 +85,7 @@ if grep -Eq '^CONFIG_SIGN_EACH_PACKAGE=|^CONFIG_SIGN_FIRMWARE=' config/x86_64.co
   echo "Unsupported signing Kconfig option found for the selected stable source." >&2
   exit 3
 fi
-grep -Fq 'test -n "$APK_TOOL_VERSION"' scripts/build.sh
+grep -Fq "test -n \"\$APK_TOOL_VERSION\"" scripts/build.sh
 grep -Fq 'APK_TOOL_VERSION=%s' scripts/build.sh
 grep -Fq 'APK_PUBLIC_KEY_EMBEDDED_IN_ROOTFS=verified' scripts/build.sh
 grep -Fq 'embedded_key=' scripts/build.sh
