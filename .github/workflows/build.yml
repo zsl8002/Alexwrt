@@ -92,7 +92,12 @@ jobs:
       - name: Install OpenWrt build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y             build-essential clang flex bison g++ gawk gcc-multilib g++-multilib             gettext git libncurses-dev libssl-dev python3 python3-setuptools             python3-pyelftools rsync swig time unzip zlib1g-dev file wget curl             libelf-dev qemu-utils
+          sudo apt-get install -y \
+            build-essential clang flex bison g++ gawk gcc-multilib g++-multilib \
+            gettext git libncurses-dev libssl-dev python3 python3-setuptools \
+            python3-pyelftools python3-yaml python3-requests python3-jsonschema \
+            libxml-parser-perl xsltproc subversion rsync swig time unzip \
+            zlib1g-dev file wget curl libelf-dev qemu-utils
       - name: Build official OpenWrt source with ImmortalWrt feeds
         run: |
           chmod +x scripts/build.sh
