@@ -23,18 +23,18 @@ jobs:
       - name: Locate successful build artifact
         id: artifact
         env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
-          artifact_name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | test("^AlexWrt-[0-9]+\\.[0-9]+\\.[0-9]+-x86_64-build$"))) | .name' | head -n 1)"
+          artifact_name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | select(.expired == false and (.name | test("^AlexWrt-[0-9]+\\\\.[0-9]+\\\\.[0-9]+-x86_64-build$"))) | .name' | head -n 1)"
           if [ -z "$artifact_name" ]; then
             echo "found=false" >> "$GITHUB_OUTPUT"
             echo "No build artifact in this run; nothing to publish."
             exit 0
           fi
-          version="${artifact_name#AlexWrt-}"
-          version="${version%-x86_64-build}"
+          version="\${artifact_name#AlexWrt-}"
+          version="\${version%-x86_64-build}"
           echo "found=true" >> "$GITHUB_OUTPUT"
           echo "name=$artifact_name" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -43,65 +43,77 @@ jobs:
         if: steps.artifact.outputs.found == 'true'
         uses: actions/download-artifact@v7
         with:
-          name: ${{ steps.artifact.outputs.name }}
-          github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id }}
+          name: \${{ steps.artifact.outputs.name }}
+          github-token: \${{ github.token }}
+          run-id: \${{ github.event.workflow_run.id }}
           path: downloaded
 
-      - name: Publish versioned GitHub Release
+      - name: Validate and publish versioned GitHub Release
         if: steps.artifact.outputs.found == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.artifact.outputs.version }}
-          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: \${{ github.token }}
+          VERSION: \${{ steps.artifact.outputs.version }}
+          SOURCE_SHA: \${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           release_tag="AlexWrt-$VERSION"
-          test -d downloaded/build-metadata/release
           cd downloaded/build-metadata/release
+
           test -s SHA256SUMS
           test -s FILES.txt
           grep -Fqx "build-info.txt" FILES.txt
           grep -Fqx "FILES.txt" FILES.txt
           sha256sum --check SHA256SUMS
+
           test -s "AlexWrt-APK-public-key-$VERSION.pem"
           openssl pkey -pubin -in "AlexWrt-APK-public-key-$VERSION.pem" -noout
           test -s "AlexWrt-Firmware-usign-public-key-$VERSION.pub"
+
           grep -Fqx "OPENWRT_VERSION=$VERSION" build-info.txt
-          grep -Eq '^APK_TOOL_VERSION=[0-9]+\.[0-9]+\.[0-9]+$' build-info.txt
+          grep -Eq '^APK_TOOL_VERSION=[0-9]+\\.[0-9]+\\.[0-9]+$' build-info.txt
           grep -Fqx "APK_PUBLIC_KEY_EMBEDDED_IN_ROOTFS=verified" build-info.txt
           grep -Fqx "APK_PACKAGE_FILE_SIGNATURES=not-individually-signed" build-info.txt
           grep -Fqx "APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums" build-info.txt
-          grep -Eq '^APK_REPOSITORY_INDEX_SIGNATURES=verified \([0-9]+ indexes\)$' build-info.txt
-          grep -Eq '^FIRMWARE_UCERT_SIGNATURES=verified \([0-9]+ images\)$' build-info.txt
+          grep -Eq '^APK_REPOSITORY_INDEX_SIGNATURES=verified \\([0-9]+ indexes\\)$' build-info.txt
+          grep -Eq '^FIRMWARE_UCERT_SIGNATURES=verified \\([0-9]+ images\\)$' build-info.txt
+          grep -Eq '^FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/[0-9a-f]+$' build-info.txt
           grep -Fqx "FIRMWARE_ASSET_NAMING=version-prefixed-release-assets" build-info.txt
+
           test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.img.gz" -print -quit)"
           test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.img.gz" -print -quit)"
           test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.qcow2" -print -quit)"
           test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.qcow2" -print -quit)"
           test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-sysupgrade.img.gz" -print -quit)"
-          ucert_count="$(find . -maxdepth 1 -type f \( -name "openwrt-$VERSION-*-combined.img.gz.ucert" -o -name "openwrt-$VERSION-*-combined-efi.img.gz.ucert" \) | wc -l)"
+
+          ucert_count="$(find . -maxdepth 1 -type f \\( -name "openwrt-$VERSION-*-combined.img.gz.ucert" -o -name "openwrt-$VERSION-*-combined-efi.img.gz.ucert" \\) | wc -l)"
           test "$ucert_count" -ge 4
+
           package_archive="AlexWrt-PassWall-APK-repositories-$VERSION.tar.gz"
           test -s "$package_archive"
           tar -tzf "$package_archive" >/dev/null
-          if tar -tzf "$package_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; then
+          if tar -tzf "$package_archive" | grep -E '(^|/)(private-key\\.pem|key-build)$'; then
             echo "Private signing key found in package archive." >&2
             exit 1
           fi
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.qcow2' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.qcow2' -print -quit)"
-          files=(*)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "Release artifact directory is empty." >&2
-            exit 1
-          fi
+
+          {
+            find . -maxdepth 1 -type f ! -name FILES.txt ! -name SHA256SUMS -printf '%f\\n'
+            printf 'FILES.txt\\n'
+          } | sort > "$RUNNER_TEMP/FILES.expected"
+          diff -u "$RUNNER_TEMP/FILES.expected" FILES.txt
+          rm -f "$RUNNER_TEMP/FILES.expected"
+
           if gh release view "$release_tag" >/dev/null 2>&1; then
             echo "Release $release_tag already exists; refusing to overwrite it."
             exit 0
           fi
+
+          files=(*)
+          if [ "\${#files[@]}" -eq 0 ]; then
+            echo "Release artifact directory is empty." >&2
+            exit 1
+          fi
+
           cat > release-notes.md <<EOF
           # AlexWrt $VERSION — x86_64 / PVE
 
@@ -109,373 +121,15 @@ jobs:
           Included: LuCI zh-cn, Argon, TTYD, PassWall2.
           Optional: PassWall package with its same-build APK repository bundle (signed indexes).
 
-          QCOW2 images are intended for new PVE virtual disks. The sysupgrade-named
-          files are x86 combined disk images; verify BIOS/UEFI and partition layout
-          before upgrading an existing installation.
+          Firmware ucert signatures are verified during the build; the matching usign public key
+          is installed under /etc/opkg/keys and included in this release.
+          Verify all downloaded files with SHA256SUMS.
 
-          Verify all downloads with SHA256SUMS.
+          QCOW2 images are intended for new PVE virtual disks. Confirm BIOS/UEFI mode and disk
+          layout before upgrading an existing installation.
           EOF
-          gh release create "$release_tag" "${files[@]}" \
-            --target "$SOURCE_SHA" \
-            --title "AlexWrt OpenWrt $VERSION — x86_64" \
-            --notes-file release-notes.md
- build-info.txt
-          grep -Eq '^FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/[0-9a-f]+$' build-info.txt
-          grep -Fqx "FIRMWARE_ASSET_NAMING=version-prefixed-release-assets" build-info.txt
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-sysupgrade.img.gz" -print -quit)"
-          package_archive="AlexWrt-PassWall-APK-repositories-$VERSION.tar.gz"
-          test -s "$package_archive"
-          tar -tzf "$package_archive" >/dev/null
-          if tar -tzf "$package_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; then
-            echo "Private signing key found in package archive." >&2
-            exit 1
-          fi
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.qcow2' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.qcow2' -print -quit)"
-          files=(*)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "Release artifact directory is empty." >&2
-            exit 1
-          fi
-          if gh release view "$release_tag" >/dev/null 2>&1; then
-            echo "Release $release_tag already exists; refusing to overwrite it."
-            exit 0
-          fi
-          cat > release-notes.md <<EOF
-          # AlexWrt $VERSION — x86_64 / PVE
 
-          Source: official OpenWrt stable tag v$VERSION.
-          Included: LuCI zh-cn, Argon, TTYD, PassWall2.
-          Optional: PassWall package with its same-build APK repository bundle (signed indexes).
-
-          QCOW2 images are intended for new PVE virtual disks. The sysupgrade-named
-          files are x86 combined disk images; verify BIOS/UEFI and partition layout
-          before upgrading an existing installation.
-
-          Verify all downloads with SHA256SUMS.
-          EOF
-          gh release create "$release_tag" "${files[@]}" \
-            --target "$SOURCE_SHA" \
-            --title "AlexWrt OpenWrt $VERSION — x86_64" \
-            --notes-file release-notes.md
- build-info.txt
-          grep -Fqx "FIRMWARE_ASSET_NAMING=version-prefixed-release-assets" build-info.txt
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-sysupgrade.img.gz" -print -quit)"
-          package_archive="AlexWrt-PassWall-APK-repositories-$VERSION.tar.gz"
-          test -s "$package_archive"
-          tar -tzf "$package_archive" >/dev/null
-          if tar -tzf "$package_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; then
-            echo "Private signing key found in package archive." >&2
-            exit 1
-          fi
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.qcow2' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.qcow2' -print -quit)"
-          files=(*)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "Release artifact directory is empty." >&2
-            exit 1
-          fi
-          if gh release view "$release_tag" >/dev/null 2>&1; then
-            echo "Release $release_tag already exists; refusing to overwrite it."
-            exit 0
-          fi
-          cat > release-notes.md <<EOF
-          # AlexWrt $VERSION — x86_64 / PVE
-
-          Source: official OpenWrt stable tag v$VERSION.
-          Included: LuCI zh-cn, Argon, TTYD, PassWall2.
-          Optional: PassWall package with its same-build APK repository bundle (signed indexes).
-
-          QCOW2 images are intended for new PVE virtual disks. The sysupgrade-named
-          files are x86 combined disk images; verify BIOS/UEFI and partition layout
-          before upgrading an existing installation.
-
-          Verify all downloads with SHA256SUMS.
-          EOF
-          gh release create "$release_tag" "${files[@]}" \
-            --target "$SOURCE_SHA" \
-            --title "AlexWrt OpenWrt $VERSION — x86_64" \
-            --notes-file release-notes.md
- build-info.txt
-          grep -Eq '^FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/[0-9a-f]+$' build-info.txt
-          grep -Fqx "FIRMWARE_ASSET_NAMING=version-prefixed-release-assets" build-info.txt
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-sysupgrade.img.gz" -print -quit)"
-          ucert_count="$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.img.gz.ucert" -o -name "openwrt-$VERSION-*-combined-efi.img.gz.ucert" | wc -l)"
-          test "$ucert_count" -ge 4
-          package_archive="AlexWrt-PassWall-APK-repositories-$VERSION.tar.gz"
-          test -s "$package_archive"
-          tar -tzf "$package_archive" >/dev/null
-          if tar -tzf "$package_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; then
-            echo "Private signing key found in package archive." >&2
-            exit 1
-          fi
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.qcow2' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.qcow2' -print -quit)"
-          files=(*)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "Release artifact directory is empty." >&2
-            exit 1
-          fi
-          if gh release view "$release_tag" >/dev/null 2>&1; then
-            echo "Release $release_tag already exists; refusing to overwrite it."
-            exit 0
-          fi
-          cat > release-notes.md <<EOF
-          # AlexWrt $VERSION — x86_64 / PVE
-
-          Source: official OpenWrt stable tag v$VERSION.
-          Included: LuCI zh-cn, Argon, TTYD, PassWall2.
-          Optional: PassWall package with its same-build APK repository bundle (signed indexes).
-
-          QCOW2 images are intended for new PVE virtual disks. The sysupgrade-named
-          files are x86 combined disk images; verify BIOS/UEFI and partition layout
-          before upgrading an existing installation.
-
-          Verify all downloads with SHA256SUMS.
-          EOF
-          gh release create "$release_tag" "${files[@]}" \
-            --target "$SOURCE_SHA" \
-            --title "AlexWrt OpenWrt $VERSION — x86_64" \
-            --notes-file release-notes.md
- build-info.txt
-          grep -Eq '^FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/[0-9a-f]+$' build-info.txt
-          grep -Fqx "FIRMWARE_ASSET_NAMING=version-prefixed-release-assets" build-info.txt
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-sysupgrade.img.gz" -print -quit)"
-          package_archive="AlexWrt-PassWall-APK-repositories-$VERSION.tar.gz"
-          test -s "$package_archive"
-          tar -tzf "$package_archive" >/dev/null
-          if tar -tzf "$package_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; then
-            echo "Private signing key found in package archive." >&2
-            exit 1
-          fi
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.qcow2' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.qcow2' -print -quit)"
-          files=(*)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "Release artifact directory is empty." >&2
-            exit 1
-          fi
-          if gh release view "$release_tag" >/dev/null 2>&1; then
-            echo "Release $release_tag already exists; refusing to overwrite it."
-            exit 0
-          fi
-          cat > release-notes.md <<EOF
-          # AlexWrt $VERSION — x86_64 / PVE
-
-          Source: official OpenWrt stable tag v$VERSION.
-          Included: LuCI zh-cn, Argon, TTYD, PassWall2.
-          Optional: PassWall package with its same-build APK repository bundle (signed indexes).
-
-          QCOW2 images are intended for new PVE virtual disks. The sysupgrade-named
-          files are x86 combined disk images; verify BIOS/UEFI and partition layout
-          before upgrading an existing installation.
-
-          Verify all downloads with SHA256SUMS.
-          EOF
-          gh release create "$release_tag" "${files[@]}" \
-            --target "$SOURCE_SHA" \
-            --title "AlexWrt OpenWrt $VERSION — x86_64" \
-            --notes-file release-notes.md
- build-info.txt
-          grep -Fqx "FIRMWARE_ASSET_NAMING=version-prefixed-release-assets" build-info.txt
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-sysupgrade.img.gz" -print -quit)"
-          package_archive="AlexWrt-PassWall-APK-repositories-$VERSION.tar.gz"
-          test -s "$package_archive"
-          tar -tzf "$package_archive" >/dev/null
-          if tar -tzf "$package_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; then
-            echo "Private signing key found in package archive." >&2
-            exit 1
-          fi
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.qcow2' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.qcow2' -print -quit)"
-          files=(*)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "Release artifact directory is empty." >&2
-            exit 1
-          fi
-          if gh release view "$release_tag" >/dev/null 2>&1; then
-            echo "Release $release_tag already exists; refusing to overwrite it."
-            exit 0
-          fi
-          cat > release-notes.md <<EOF
-          # AlexWrt $VERSION — x86_64 / PVE
-
-          Source: official OpenWrt stable tag v$VERSION.
-          Included: LuCI zh-cn, Argon, TTYD, PassWall2.
-          Optional: PassWall package with its same-build APK repository bundle (signed indexes).
-
-          QCOW2 images are intended for new PVE virtual disks. The sysupgrade-named
-          files are x86 combined disk images; verify BIOS/UEFI and partition layout
-          before upgrading an existing installation.
-
-          Verify all downloads with SHA256SUMS.
-          EOF
-          gh release create "$release_tag" "${files[@]}" \
-            --target "$SOURCE_SHA" \
-            --title "AlexWrt OpenWrt $VERSION — x86_64" \
-            --notes-file release-notes.md
- build-info.txt
-          grep -Fqx "FIRMWARE_ASSET_NAMING=version-prefixed-release-assets" build-info.txt
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-sysupgrade.img.gz" -print -quit)"
-          ucert_count="$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.img.gz.ucert" -o -name "openwrt-$VERSION-*-combined-efi.img.gz.ucert" | wc -l)"
-          test "$ucert_count" -ge 4
-          package_archive="AlexWrt-PassWall-APK-repositories-$VERSION.tar.gz"
-          test -s "$package_archive"
-          tar -tzf "$package_archive" >/dev/null
-          if tar -tzf "$package_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; then
-            echo "Private signing key found in package archive." >&2
-            exit 1
-          fi
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.qcow2' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.qcow2' -print -quit)"
-          files=(*)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "Release artifact directory is empty." >&2
-            exit 1
-          fi
-          if gh release view "$release_tag" >/dev/null 2>&1; then
-            echo "Release $release_tag already exists; refusing to overwrite it."
-            exit 0
-          fi
-          cat > release-notes.md <<EOF
-          # AlexWrt $VERSION — x86_64 / PVE
-
-          Source: official OpenWrt stable tag v$VERSION.
-          Included: LuCI zh-cn, Argon, TTYD, PassWall2.
-          Optional: PassWall package with its same-build APK repository bundle (signed indexes).
-
-          QCOW2 images are intended for new PVE virtual disks. The sysupgrade-named
-          files are x86 combined disk images; verify BIOS/UEFI and partition layout
-          before upgrading an existing installation.
-
-          Verify all downloads with SHA256SUMS.
-          EOF
-          gh release create "$release_tag" "${files[@]}" \
-            --target "$SOURCE_SHA" \
-            --title "AlexWrt OpenWrt $VERSION — x86_64" \
-            --notes-file release-notes.md
- build-info.txt
-          grep -Eq '^FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/[0-9a-f]+$' build-info.txt
-          grep -Fqx "FIRMWARE_ASSET_NAMING=version-prefixed-release-assets" build-info.txt
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-sysupgrade.img.gz" -print -quit)"
-          package_archive="AlexWrt-PassWall-APK-repositories-$VERSION.tar.gz"
-          test -s "$package_archive"
-          tar -tzf "$package_archive" >/dev/null
-          if tar -tzf "$package_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; then
-            echo "Private signing key found in package archive." >&2
-            exit 1
-          fi
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.qcow2' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.qcow2' -print -quit)"
-          files=(*)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "Release artifact directory is empty." >&2
-            exit 1
-          fi
-          if gh release view "$release_tag" >/dev/null 2>&1; then
-            echo "Release $release_tag already exists; refusing to overwrite it."
-            exit 0
-          fi
-          cat > release-notes.md <<EOF
-          # AlexWrt $VERSION — x86_64 / PVE
-
-          Source: official OpenWrt stable tag v$VERSION.
-          Included: LuCI zh-cn, Argon, TTYD, PassWall2.
-          Optional: PassWall package with its same-build APK repository bundle (signed indexes).
-
-          QCOW2 images are intended for new PVE virtual disks. The sysupgrade-named
-          files are x86 combined disk images; verify BIOS/UEFI and partition layout
-          before upgrading an existing installation.
-
-          Verify all downloads with SHA256SUMS.
-          EOF
-          gh release create "$release_tag" "${files[@]}" \
-            --target "$SOURCE_SHA" \
-            --title "AlexWrt OpenWrt $VERSION — x86_64" \
-            --notes-file release-notes.md
- build-info.txt
-          grep -Fqx "FIRMWARE_ASSET_NAMING=version-prefixed-release-assets" build-info.txt
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.img.gz" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.qcow2" -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-sysupgrade.img.gz" -print -quit)"
-          package_archive="AlexWrt-PassWall-APK-repositories-$VERSION.tar.gz"
-          test -s "$package_archive"
-          tar -tzf "$package_archive" >/dev/null
-          if tar -tzf "$package_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; then
-            echo "Private signing key found in package archive." >&2
-            exit 1
-          fi
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.img.gz' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined.qcow2' -print -quit)"
-          test -n "$(find . -maxdepth 1 -type f -name '*-combined-efi.qcow2' -print -quit)"
-          files=(*)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "Release artifact directory is empty." >&2
-            exit 1
-          fi
-          if gh release view "$release_tag" >/dev/null 2>&1; then
-            echo "Release $release_tag already exists; refusing to overwrite it."
-            exit 0
-          fi
-          cat > release-notes.md <<EOF
-          # AlexWrt $VERSION — x86_64 / PVE
-
-          Source: official OpenWrt stable tag v$VERSION.
-          Included: LuCI zh-cn, Argon, TTYD, PassWall2.
-          Optional: PassWall package with its same-build APK repository bundle (signed indexes).
-
-          QCOW2 images are intended for new PVE virtual disks. The sysupgrade-named
-          files are x86 combined disk images; verify BIOS/UEFI and partition layout
-          before upgrading an existing installation.
-
-          Verify all downloads with SHA256SUMS.
-          EOF
-          gh release create "$release_tag" "${files[@]}" \
+          gh release create "$release_tag" "\${files[@]}" \
             --target "$SOURCE_SHA" \
             --title "AlexWrt OpenWrt $VERSION — x86_64" \
             --notes-file release-notes.md
