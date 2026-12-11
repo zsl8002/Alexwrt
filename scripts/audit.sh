@@ -33,7 +33,11 @@ for option in \
   CONFIG_PACKAGE_ttyd=y \
   CONFIG_PACKAGE_luci-app-ttyd=y \
   CONFIG_PACKAGE_luci-app-passwall2=y \
-  CONFIG_PACKAGE_luci-app-passwall=m; do
+  CONFIG_PACKAGE_luci-app-passwall=m \
+  CONFIG_USE_APK=y \
+  CONFIG_SIGNED_PACKAGES=y \
+  CONFIG_SIGN_EACH_PACKAGE=y \
+  CONFIG_SIGN_FIRMWARE=y; do
   grep -Fqx "$option" config/x86_64.config || {
     echo "Missing required config option: $option" >&2
     exit 2
