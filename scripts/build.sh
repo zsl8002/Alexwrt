@@ -181,19 +181,17 @@ if [ "$REPOSITORY_COUNT" -eq 0 ]; then
   exit 22
 fi
 
-# Initialize an empty APK database before updating repository indexes.
-# apk update opens the installed database even when only validating indexes.
-"$APK_TOOL" --root "$VERIFY_ROOT" --keys-dir "$VERIFY_KEYS" \
-  --no-logfile --usermode --repositories-file /dev/null \
-  add --initdb --no-scripts --no-network --no-cache
-# apk add --initdb can return success without creating the database when no
-# packages are selected (the verification root is intentionally empty).
-# Create the valid empty installed database explicitly before apk update.
-if [ ! -e "$VERIFY_ROOT/lib/apk/db/installed" ]; then
-  install -m 0644 /dev/null "$VERIFY_ROOT/lib/apk/db/installed"
+# Reuse the actual, initialized APK database generated for the target rootfs.
+# A zero-byte placeholder is not a valid APK database: apk update rejects it.
+ROOTFS_APK_DB="$(find "$SRC/build_dir/target-x86_64_musl" -type f \
+  -path '*/lib/apk/db/installed' -size +0c -print -quit)"
+if [ -z "$ROOTFS_APK_DB" ]; then
+  echo "No initialized APK installed database was found in the generated target rootfs." >&2
+  exit 22
 fi
-test -f "$VERIFY_ROOT/lib/apk/db/installed" || {
-  echo "APK verification root database file was not created." >&2
+install -m 0644 "$ROOTFS_APK_DB" "$VERIFY_ROOT/lib/apk/db/installed"
+test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
+  echo "APK verification root database is missing or empty." >&2
   exit 22
 }
 # apk update validates each local packages.adb signature; no untrusted bypass is used.
