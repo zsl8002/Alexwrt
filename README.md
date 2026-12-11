@@ -9,7 +9,7 @@
 - 平台：x86_64，target x86，subtarget 64，generic，兼容 PVE。
 - ImmortalWrt packages / luci feeds 自动使用与 OpenWrt 主版本号对应的 `openwrt-X.Y` 分支（例如 25.12.6 对应 `openwrt-25.12`）；PassWall 使用该 LuCI feed 内的版本，避免重复 feed 冲突；PassWall2 使用上游项目，依赖来自 `Openwrt-Passwall/openwrt-passwall-packages`。OpenWrt 主源码仍来自官方标签。
 - PassWall2 默认预装；PassWall 保留为可选包（构建为独立 APK，不默认写入系统镜像）。仅链接本固件实际需要的 LuCI 与依赖包；PassWall 专用依赖 feed 仅安装 PassWall2 默认功能及可选 PassWall 所需的包目录，不全量注册无关代理组件。
-- Argon 主题、TTYD Web SSH 终端、LuCI 简体中文和相关依赖纳入固件。
+- Argon 主题、TTYD Web SSH 终端、LuCI 简体中文和相关依赖纳入固件；显式固定 `uhttpd` 与 `uhttpd-mod-ubus`，避免出现 LuCI 已安装但 Web 管理服务缺失的镜像。
 - 保留官方 x86 镜像的二进制内容和格式；Release 文件名统一增加完整版本前缀（例如 `openwrt-25.12.6-x86-64-...`），并额外生成对应 QCOW2 和 x86 sysupgrade 镜像副本。发布前必须同时具备 BIOS、UEFI combined 镜像、对应 QCOW2 和 sysupgrade 副本。
 - 每个固件文件名包含完整 OpenWrt 版本号；Release 同时发布 SHA256SUMS 和构建清单。
 - Actions Artifact 保存完整构建日志；Release 发布前重新校验 SHA256SUMS、APK 公钥和 BIOS/UEFI 镜像及 QCOW2 文件。
