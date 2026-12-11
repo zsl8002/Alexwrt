@@ -227,11 +227,14 @@ find "$OUT" -mindepth 1 -maxdepth 1 -type f \
   ! -name 'openwrt-x86-64-generic-*.img.gz' \
   ! -name 'openwrt-x86-64-generic-*.img.gz.ucert' \
   -exec cp -a -t "$ROOT/build-metadata/firmware" -- {} +
+cp "$ROOT/build-metadata/build-info.txt" "$ROOT/build-metadata/firmware/"
 (
   cd "$ROOT/build-metadata/firmware"
-  find . -maxdepth 1 -type f -printf '%f\n' | sort > FILES.txt
+  {
+    find . -maxdepth 1 -type f ! -name FILES.txt -printf '%f\n'
+    printf 'FILES.txt\n'
+  } | sort > FILES.txt
 )
-cp "$ROOT/build-metadata/build-info.txt" "$ROOT/build-metadata/firmware/"
 
 mkdir -p "$ROOT/build-metadata/release"
 cp -a "$ROOT/build-metadata/firmware/." "$ROOT/build-metadata/release/"
