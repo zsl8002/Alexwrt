@@ -200,8 +200,8 @@ test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
   printf 'APK_PACKAGE_FILE_SIGNATURES=not-individually-signed\n'
   printf 'APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums\n'
   printf 'APK_REPOSITORY_INDEX_SIGNATURES=verified (%s indexes)\n' "$REPOSITORY_COUNT"
-  printf 'FIRMWARE_UCERT_SIGNATURES=verified (%s images)\\n' "${#images[@]}"
-  printf 'FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/%s\\n' "$FIRMWARE_KEY_FINGERPRINT"
+  printf 'FIRMWARE_UCERT_SIGNATURES=verified (%s images)\n' "${#images[@]}"
+  printf 'FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/%s\n' "$FIRMWARE_KEY_FINGERPRINT"
   printf 'FIRMWARE_ASSET_NAMING=version-prefixed-release-assets\n'
 } >> "$ROOT/build-metadata/build-info.txt"
 rm -rf "$VERIFY_ROOT" "$VERIFY_KEYS"
