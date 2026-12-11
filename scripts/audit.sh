@@ -114,6 +114,12 @@ grep -Fq 'find . -maxdepth 1 -type f ! -name SHA256SUMS -print0' scripts/build.s
 grep -Fq 'sha256sum --check SHA256SUMS' scripts/build.sh
 grep -Fq 'sha256sum --check SHA256SUMS' .github/workflows/publish.yml
 grep -Fq 'openssl pkey -pubin' .github/workflows/publish.yml
+grep -Fq 'FIRMWARE_ASSET_NAMING=version-prefixed-release-assets' .github/workflows/publish.yml
+grep -Fq 'openwrt-$VERSION-*-combined.img.gz' .github/workflows/publish.yml
+grep -Fq 'openwrt-$VERSION-*-combined-efi.img.gz' .github/workflows/publish.yml
+grep -Fq 'openwrt-$VERSION-*-combined.qcow2' .github/workflows/publish.yml
+grep -Fq 'openwrt-$VERSION-*-combined-efi.qcow2' .github/workflows/publish.yml
+grep -Fq 'openwrt-$VERSION-*-combined-sysupgrade.img.gz' .github/workflows/publish.yml
 
 # Never commit private keys or bypass package signature verification.
 if grep -RniE --exclude-dir=.git --exclude='*.md' --exclude='audit.sh' -- 'BEGIN (OPENSSH|RSA|EC|PGP) PRIVATE KEY' .; then
