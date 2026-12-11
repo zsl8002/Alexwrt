@@ -15,14 +15,14 @@
 
 ## 签名与校验
 
-不在仓库中保存或提交任何私钥。构建流程验证所选 OpenWrt 正式 Release / 标签信息，并为全部发行附件生成 SHA-256 校验文件。自编译 APK/APK 的仓库签名需要专用私钥；在没有明确启用并配置 GitHub Actions Secret 前，不伪称自编译包已完成密码学签名，也不使用 `--allow-untrusted` 绕过验证。
+不在仓库中保存或提交任何私钥。构建流程验证所选 OpenWrt 正式 Release / 标签信息，并为全部发行附件生成 SHA-256 校验文件。启用 OpenWrt 25.12 原生签名机制：`CONFIG_SIGNED_PACKAGES=y`、`CONFIG_SIGN_EACH_PACKAGE=y`、`CONFIG_SIGN_FIRMWARE=y` 和 `CONFIG_SIGNATURE_CHECK=y`。每次 GitHub Actions 构建在临时 Runner 上生成专用密钥；公钥随固件安装到 APK 信任目录，APK 包及固件签名文件（`.ucert`）随发行附件发布。私钥不写入仓库、不上传 Artifact，也不配置为长期 GitHub Secret；工作流不使用 `--allow-untrusted`。PassWall 可选 APK 包仓库压缩包必须与同一次构建的固件配套使用，不同构建的临时签名密钥不保证互相兼容。全部发行附件另提供 SHA-256 校验。
 
 ## 发行文件
 
 - OpenWrt 官方格式：由所选官方源码版本的 x86_64 generic target 生成。
 - `*-combined-efi.img.gz` / `*-combined.img.gz`：磁盘镜像（UEFI / BIOS）。
 - `*.qcow2`：由对应官方 raw combined 镜像转换。
-- `*-sysupgrade.img.gz`：x86 sysupgrade 使用的 combined 磁盘镜像副本；不是 tar 包。升级前必须备份配置，并确认目标磁盘布局及 BIOS/UEFI 启动方式。
+- `*-sysupgrade.img.gz`：x86 sysupgrade 使用的 combined 磁盘镜像副本；不是 tar 包。对应的 `.ucert` 签名文件也会一并复制。升级前必须备份配置，并确认目标磁盘布局及 BIOS/UEFI 启动方式。
 - PassWall 可选 APK、构建清单、SHA256SUMS。
 
 ## 触发构建
