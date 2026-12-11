@@ -137,7 +137,7 @@ jobs:
           Source: official OpenWrt stable tag $OPENWRT_TAG.
           Package ecosystem: ImmortalWrt ${immortalwrt_branch} feeds.
           Included: LuCI zh-cn, Argon, TTYD, PassWall2.
-          Optional: PassWall package with its same-build signed APK repositories.
+          Optional: PassWall package with its same-build APK repository bundle (signed indexes).
 
           QCOW2 images are intended for new PVE virtual disks. The sysupgrade-named
           files are x86 combined disk images; verify BIOS/UEFI and partition layout
