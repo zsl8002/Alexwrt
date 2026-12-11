@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout AlexWrt
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install audit tools
         run: |
           sudo apt-get update
@@ -53,15 +53,16 @@ jobs:
         id: version
         env:
           REQUESTED_TAG: ${{ inputs.openwrt_tag }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [ -n "${REQUESTED_TAG:-}" ]; then
             tag="$REQUESTED_TAG"
             tag="${tag#v}"
             tag="v$tag"
-            release="$(curl -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/openwrt/openwrt/releases/tags/$tag")"
+            release="$(curl -fsSL -H 'Accept: application/vnd.github+json' -H "Authorization: Bearer $GITHUB_TOKEN" "https://api.github.com/repos/openwrt/openwrt/releases/tags/$tag")"
           else
-            release="$(curl -fsSL -H 'Accept: application/vnd.github+json' https://api.github.com/repos/openwrt/openwrt/releases/latest)"
+            release="$(curl -fsSL -H 'Accept: application/vnd.github+json' -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/repos/openwrt/openwrt/releases/latest)"
             tag="$(jq -r '.tag_name' <<< "$release")"
           fi
           jq -e '.draft == false and .prerelease == false' >/dev/null <<< "$release"
@@ -83,7 +84,7 @@ jobs:
       BUILD_JOBS: "4"
     steps:
       - name: Checkout AlexWrt
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Free runner disk space
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk /usr/share/swift
@@ -98,7 +99,7 @@ jobs:
           bash scripts/build.sh
       - name: Upload build output and logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AlexWrt-${{ env.OPENWRT_VERSION }}-x86_64-build
           path: |
