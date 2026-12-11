@@ -117,9 +117,11 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
   echo 'BUILDBOT must remain disabled for local APK public-key embedding.' >&2
   exit 3
 fi
+# shellcheck disable=SC2016
 grep -Fq 'ROOTFS_APK_DB="$(find "$SRC/build_dir/target-x86_64_musl"' scripts/build.sh
 grep -Fq "path '*/lib/apk/db/installed' -size +0c -print -quit)" scripts/build.sh
 grep -Fq 'No initialized APK installed database was found in the generated target rootfs.' scripts/build.sh
+# shellcheck disable=SC2016
 grep -Fq 'install -m 0644 "$ROOTFS_APK_DB" "$VERIFY_ROOT/lib/apk/db/installed"' scripts/build.sh
 grep -Fq 'APK verification root database is missing or empty.' scripts/build.sh
 grep -Fq "mkdir -p \"\$VERIFY_KEYS\" \"\$VERIFY_ROOT/etc/apk\" \"\$VERIFY_ROOT/lib/apk/db\" \"\$VERIFY_ROOT/var/cache/apk\"" scripts/build.sh
