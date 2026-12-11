@@ -123,7 +123,8 @@ if [ -f "$optional_archive" ]; then
 fi
 (
   cd "$ROOT/build-metadata/release"
-  find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name FILES.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+  find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name FILES.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.tmp
+  mv SHA256SUMS.tmp SHA256SUMS
 )
 
 echo "Build and image post-processing completed for OpenWrt $OPENWRT_VERSION"
