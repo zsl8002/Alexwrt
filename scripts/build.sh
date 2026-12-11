@@ -19,7 +19,6 @@ test "$(git describe --tags --exact-match)" = "$OPENWRT_TAG"
 sed -i -E 's#^src-git packages .*#src-git packages https://github.com/immortalwrt/packages.git^openwrt-25.12#' feeds.conf.default
 sed -i -E 's#^src-git luci .*#src-git luci https://github.com/immortalwrt/luci.git^openwrt-25.12#' feeds.conf.default
 cat >> feeds.conf.default <<'EOF'
-src-git passwall https://github.com/Openwrt-Passwall/openwrt-passwall.git
 src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git
 src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git
 EOF
@@ -65,7 +64,7 @@ mkdir -p "$ROOT/build-metadata"
   echo "BUILD_UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo
   echo "[feeds]"
-  for feed in packages luci routing telephony passwall passwall2 passwall_packages; do
+  for feed in packages luci routing telephony passwall2 passwall_packages; do
     if [ -d "feeds/$feed/.git" ]; then
       printf '%s=%s\n' "$feed" "$(git -C "feeds/$feed" rev-parse HEAD)"
     fi
