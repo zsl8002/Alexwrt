@@ -19,9 +19,9 @@ done
 grep -Fq 'https://github.com/openwrt/openwrt.git' scripts/build.sh
 grep -Fq 'https://github.com/immortalwrt/packages.git' scripts/build.sh
 grep -Fq 'https://github.com/immortalwrt/luci.git' scripts/build.sh
-grep -Fq 'packages.git;${IMMORTALWRT_BRANCH}' scripts/build.sh
-grep -Fq 'luci.git;${IMMORTALWRT_BRANCH}' scripts/build.sh
-grep -Fq 'IMMORTALWRT_BRANCH="openwrt-$SERIES"' scripts/build.sh
+grep -Fq "packages.git;\${IMMORTALWRT_BRANCH}" scripts/build.sh
+grep -Fq "luci.git;\${IMMORTALWRT_BRANCH}" scripts/build.sh
+grep -Fq "IMMORTALWRT_BRANCH=\"openwrt-\$SERIES\"" scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall2.git' scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git' scripts/build.sh
 grep -Fq './scripts/feeds install -p passwall_packages -a' scripts/build.sh
