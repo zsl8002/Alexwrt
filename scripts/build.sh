@@ -12,8 +12,6 @@ SRC="$ROOT/openwrt"
 JOBS="${BUILD_JOBS:-$(nproc)}"
 SERIES="${OPENWRT_VERSION%.*}"
 IMMORTALWRT_BRANCH="openwrt-$SERIES"
-SIGNING_PATCH="$ROOT/patches/0001-apk-sign-each-package.patch"
-SIGNING_PATCH_SHA256="$(sha256sum "$SIGNING_PATCH" | awk '{print $1}')"
 
 # Fetch the exact official stable tag and verify the detached checkout.
 git clone --filter=blob:none --depth=1 --branch "$OPENWRT_TAG" https://github.com/openwrt/openwrt.git "$SRC"
@@ -22,15 +20,7 @@ SOURCE_COMMIT="$(git rev-parse HEAD)"
 test "$(git describe --tags --exact-match)" = "$OPENWRT_TAG"
 test "$(git rev-parse "$OPENWRT_TAG^{commit}")" = "$SOURCE_COMMIT"
 
-# OpenWrt 25.12.6 signs APK repository indexes but predates the Kconfig switch
-# for individual APK signatures. Backport only the two upstream signing changes.
-git apply --check "$SIGNING_PATCH"
-git apply "$SIGNING_PATCH"
-git diff --check
-grep -Fq 'config SIGN_EACH_PACKAGE' config/Config-build.in
-grep -Fq '$(if $(CONFIG_SIGN_EACH_PACKAGE),--sign $(BUILD_KEY_APK_SEC),)' include/package-pack.mk
-
-# Use only the two matching ImmortalWrt feeds and the two PassWall feeds.
+# Use only the matching ImmortalWrt package/LuCI feeds and the PassWall feeds.
 # Removing unused upstream feeds avoids stale routing/telephony/video index warnings.
 cat > feeds.conf.default <<EOF
 src-git packages https://github.com/immortalwrt/packages.git;${IMMORTALWRT_BRANCH}
@@ -48,15 +38,15 @@ EOF
   luci-proto-ppp luci-proto-ipv6 luci-theme-bootstrap \
   luci-theme-argon luci-app-ttyd luci-app-passwall
 
-# Install the required shared runtime packages, including PassWall2's HAProxy dependency.
+# Install shared runtime packages, including PassWall2's HAProxy dependency.
 ./scripts/feeds install -p packages \
   ttyd coreutils coreutils-base64 coreutils-nohup coreutils-timeout \
   lyaml haproxy udns
 
 ./scripts/feeds install -p passwall2 luci-app-passwall2
 
-# PassWall/PassWall2 feed package directories required by their selected defaults.
-# Do not use install -a: that registers many unrelated proxies and build dependencies.
+# PassWall/PassWall2 feed package directories required by selected defaults.
+# Do not use install -a: that registers unrelated proxies and build dependencies.
 ./scripts/feeds install -p passwall_packages \
   chinadns-ng dns2socks geoview ipt2socks microsocks \
   shadowsocks-rust shadowsocksr-libev simple-obfs sing-box smartdns \
@@ -91,8 +81,6 @@ required=(
   'CONFIG_PACKAGE_luci-app-passwall=m'
   'CONFIG_USE_APK=y'
   'CONFIG_SIGNED_PACKAGES=y'
-  'CONFIG_SIGN_EACH_PACKAGE=y'
-  'CONFIG_SIGNATURE_CHECK=y'
   'CONFIG_DOWNLOAD_CHECK_CERTIFICATE=y'
 )
 for option in "${required[@]}"; do
@@ -107,7 +95,6 @@ done
   echo "OPENWRT_VERSION=$OPENWRT_VERSION"
   echo "OPENWRT_SOURCE_COMMIT=$SOURCE_COMMIT"
   echo "IMMORTALWRT_BRANCH=$IMMORTALWRT_BRANCH"
-  echo "APK_SIGNING_BACKPORT_PATCH_SHA256=$SIGNING_PATCH_SHA256"
   echo "BUILD_UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo
   echo "[feeds]"
@@ -124,8 +111,9 @@ done
 make download -j"$JOBS"
 make -j"$JOBS" V=s
 
-# Verify every generated APK package and every local repository index against
-# the same public key that OpenWrt embeds in /etc/apk/keys/.
+# OpenWrt 25.12.6 / APK 3.0.5 signs repository indexes. Individual APK
+# signatures are not supported by this bundled apk mkpkg version. Verify every
+# generated repository index with the same public key embedded into the firmware.
 APK_TOOL="$SRC/staging_dir/host/bin/apk"
 test -x "$APK_TOOL"
 test -s "$SRC/private-key.pem"
@@ -138,16 +126,6 @@ REPOSITORIES_FILE="$ROOT/build-metadata/apk-repositories.txt"
 mkdir -p "$VERIFY_KEYS" "$VERIFY_ROOT/etc/apk"
 install -m 0644 "$SRC/public-key.pem" "$VERIFY_KEYS/public-key.pem"
 
-APK_COUNT=0
-while IFS= read -r -d '' package_file; do
-  "$APK_TOOL" --keys-dir "$VERIFY_KEYS" verify "$package_file"
-  APK_COUNT=$((APK_COUNT + 1))
-done < <(find "$SRC/bin/packages/x86_64" -type f -name '*.apk' -print0)
-if [ "$APK_COUNT" -eq 0 ]; then
-  echo "No x86_64 APK packages were generated; cannot verify package signatures." >&2
-  exit 22
-fi
-
 : > "$REPOSITORIES_FILE"
 REPOSITORY_COUNT=0
 while IFS= read -r repository_dir; do
@@ -155,13 +133,16 @@ while IFS= read -r repository_dir; do
   REPOSITORY_COUNT=$((REPOSITORY_COUNT + 1))
 done < <(find "$SRC/bin/packages/x86_64" -type f -name packages.adb -printf '%h\n' | sort -u)
 if [ "$REPOSITORY_COUNT" -eq 0 ]; then
-  echo "No signed APK repository indexes were generated." >&2
-  exit 23
+  echo "No APK repository indexes were generated." >&2
+  exit 22
 fi
+
+# apk update validates each local packages.adb signature; no untrusted bypass is used.
 "$APK_TOOL" --root "$VERIFY_ROOT" --keys-dir "$VERIFY_KEYS" \
   --repositories-file "$REPOSITORIES_FILE" update
 
-printf 'APK_PACKAGE_SIGNATURES=verified (%s packages)\n' "$APK_COUNT" >> "$ROOT/build-metadata/build-info.txt"
+printf 'APK_PACKAGE_FILE_SIGNATURES=not-individually-signed\n' >> "$ROOT/build-metadata/build-info.txt"
+printf 'APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums\n' >> "$ROOT/build-metadata/build-info.txt"
 printf 'APK_REPOSITORY_INDEX_SIGNATURES=verified (%s indexes)\n' "$REPOSITORY_COUNT" >> "$ROOT/build-metadata/build-info.txt"
 printf 'FIRMWARE_UCERT_SIGNATURES=not-enabled\n' >> "$ROOT/build-metadata/build-info.txt"
 rm -rf "$VERIFY_ROOT" "$VERIFY_KEYS"
@@ -171,14 +152,14 @@ OUT="$SRC/bin/targets/x86/64"
 test -d "$OUT"
 shopt -s nullglob
 images=("$OUT"/*-combined.img.gz "$OUT"/*-combined-efi.img.gz)
-(("${#images[@]}" > 0)) || { echo "No x86 combined images were generated" >&2; exit 24; }
+(("${#images[@]}" > 0)) || { echo "No x86 combined images were generated" >&2; exit 23; }
 
 # Preserve official images; add versioned x86 sysupgrade copies and PVE QCOW2 disks.
 for image in "${images[@]}"; do
   image_name="$(basename "$image")"
   [[ "$image_name" == *"$OPENWRT_VERSION"* ]] || {
     echo "Firmware image filename is missing full version $OPENWRT_VERSION: $image_name" >&2
-    exit 25
+    exit 24
   }
   base="${image%.img.gz}"
   cp -- "$image" "${base}-sysupgrade.img.gz"
@@ -197,7 +178,7 @@ optional_archive="$ROOT/build-metadata/AlexWrt-PassWall-APK-repositories-$OPENWR
 tar -czf "$optional_archive" -C "$SRC/bin/packages" x86_64
 if tar -tzf "$optional_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; then
   echo "Private signing key leaked into optional package archive." >&2
-  exit 26
+  exit 25
 fi
 install -m 0644 "$SRC/public-key.pem" "$ROOT/build-metadata/AlexWrt-APK-public-key-$OPENWRT_VERSION.pem"
 
@@ -221,4 +202,4 @@ cp "$optional_archive" "$ROOT/build-metadata/release/"
   sha256sum --check SHA256SUMS
 )
 
-echo "Build, APK signature verification and image post-processing completed for OpenWrt $OPENWRT_VERSION"
+echo "Build, APK repository signature verification and image post-processing completed for OpenWrt $OPENWRT_VERSION"
