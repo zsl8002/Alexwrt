@@ -126,7 +126,7 @@ grep -Fq "install -m 0644 \"\$ROOTFS_APK_DB\" \"\$VERIFY_ROOT/lib/apk/db/install
 grep -Fq 'APK verification root database is missing or empty.' scripts/build.sh
 grep -Fq "mkdir -p \"\$VERIFY_KEYS\" \"\$VERIFY_ROOT/etc/apk\" \"\$VERIFY_ROOT/lib/apk/db\" \"\$VERIFY_ROOT/var/cache/apk\"" scripts/build.sh
 grep -Fq "test -s \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
-grep -Fq -- "--no-logfile --usermode --repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
+grep -Fq -- "--no-logfile --repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
 if ! awk '/ROOTFS_APK_DB=/{initialized=1} /--repositories-file "\$REPOSITORIES_FILE" update/{if (!initialized) exit 1; verified=1} END{if (!initialized || !verified) exit 1}' scripts/build.sh; then
   echo "APK verification must copy the initialized target rootfs database before apk update." >&2
   exit 3
