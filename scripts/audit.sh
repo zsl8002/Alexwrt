@@ -37,7 +37,8 @@ for option in \
   CONFIG_USE_APK=y \
   CONFIG_SIGNED_PACKAGES=y \
   CONFIG_SIGN_EACH_PACKAGE=y \
-  CONFIG_SIGN_FIRMWARE=y; do
+  CONFIG_SIGNATURE_CHECK=y \
+  CONFIG_DOWNLOAD_CHECK_CERTIFICATE=y; do
   grep -Fqx "$option" config/x86_64.config || {
     echo "Missing required config option: $option" >&2
     exit 2
