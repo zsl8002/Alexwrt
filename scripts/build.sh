@@ -48,7 +48,8 @@ required=(
   'CONFIG_PACKAGE_luci-app-passwall=m'
   'CONFIG_SIGNED_PACKAGES=y'
   'CONFIG_SIGN_EACH_PACKAGE=y'
-  'CONFIG_SIGN_FIRMWARE=y'
+  'CONFIG_SIGNATURE_CHECK=y'
+  'CONFIG_DOWNLOAD_CHECK_CERTIFICATE=y'
   'CONFIG_USE_APK=y'
 )
 for option in "${required[@]}"; do
