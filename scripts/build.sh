@@ -145,7 +145,11 @@ REPOSITORY_COUNT=0
 while IFS= read -r repository_dir; do
   printf 'file://%s\n' "$repository_dir" >> "$REPOSITORIES_FILE"
   REPOSITORY_COUNT=$((REPOSITORY_COUNT + 1))
-done < <(find "$SRC/bin/packages/x86_64" -type f -name packages.adb -printf '%h\n' | sort -u)
+repository_paths=("$SRC/bin/packages/x86_64")
+if [ -d "$OUT/packages" ]; then
+  repository_paths+=("$OUT/packages")
+fi
+done < <(find "${repository_paths[@]}" -type f -name packages.adb -printf '%h\\n' | sort -u)
 if [ "$REPOSITORY_COUNT" -eq 0 ]; then
   echo "No APK repository indexes were generated." >&2
   exit 22
@@ -205,7 +209,8 @@ if tar -tzf "$optional_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; 
 fi
 install -m 0644 "$SRC/public-key.pem" "$ROOT/build-metadata/AlexWrt-APK-public-key-$OPENWRT_VERSION.pem"
 
-cp -a "$OUT" "$ROOT/build-metadata/firmware"
+mkdir -p "$ROOT/build-metadata/firmware"
+find "$OUT" -mindepth 1 -maxdepth 1 -type f -exec cp -a -t "$ROOT/build-metadata/firmware" -- {} +
 (
   cd "$ROOT/build-metadata/firmware"
   find . -maxdepth 1 -type f -printf '%f\n' | sort > FILES.txt
