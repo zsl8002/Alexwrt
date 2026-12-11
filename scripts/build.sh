@@ -116,6 +116,8 @@ make -j"$JOBS" V=s
 # generated repository index with the same public key embedded into the firmware.
 APK_TOOL="$SRC/staging_dir/host/bin/apk"
 test -x "$APK_TOOL"
+APK_TOOL_VERSION="$(sed -n 's/^PKG_VERSION=//p' "$SRC/package/system/apk/Makefile" | head -n 1)"
+test "$APK_TOOL_VERSION" = "3.0.5"
 test -s "$SRC/private-key.pem"
 test -s "$SRC/public-key.pem"
 openssl pkey -pubin -in "$SRC/public-key.pem" -noout
@@ -141,6 +143,7 @@ fi
 "$APK_TOOL" --root "$VERIFY_ROOT" --keys-dir "$VERIFY_KEYS" \
   --repositories-file "$REPOSITORIES_FILE" update
 
+printf 'APK_TOOL_VERSION=%s\n' "$APK_TOOL_VERSION" >> "$ROOT/build-metadata/build-info.txt"
 printf 'APK_PACKAGE_FILE_SIGNATURES=not-individually-signed\n' >> "$ROOT/build-metadata/build-info.txt"
 printf 'APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums\n' >> "$ROOT/build-metadata/build-info.txt"
 printf 'APK_REPOSITORY_INDEX_SIGNATURES=verified (%s indexes)\n' "$REPOSITORY_COUNT" >> "$ROOT/build-metadata/build-info.txt"
