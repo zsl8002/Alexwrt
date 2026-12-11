@@ -18,10 +18,10 @@ on:
     - cron: "17 2 * * 1"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: alexwrt-x86_64-build-v2
+  group: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[skip build]') && 'alexwrt-audit-only' || 'alexwrt-x86_64-build-v3' }}
   cancel-in-progress: true
 
 jobs:
@@ -79,6 +79,8 @@ jobs:
     needs: resolve
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    permissions:
+      contents: write
     env:
       OPENWRT_TAG: ${{ needs.resolve.outputs.tag }}
       OPENWRT_VERSION: ${{ needs.resolve.outputs.version }}
