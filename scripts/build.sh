@@ -20,6 +20,13 @@ SOURCE_COMMIT="$(git rev-parse HEAD)"
 test "$(git describe --tags --exact-match)" = "$OPENWRT_TAG"
 test "$(git rev-parse "$OPENWRT_TAG^{commit}")" = "$SOURCE_COMMIT"
 
+# OpenWrt 25.12 signs x86 firmware images with usign/ucert even on APK builds.
+# Its APK base-files path omits the usign trust key from /etc/opkg/keys.
+FIRMWARE_KEY_PATCH="$ROOT/patches/0001-base-files-install-usign-key-for-apk-image-verification.patch"
+test -s "$FIRMWARE_KEY_PATCH"
+git apply --check "$FIRMWARE_KEY_PATCH"
+git apply "$FIRMWARE_KEY_PATCH"
+
 # Use only the matching ImmortalWrt package/LuCI feeds and the PassWall feeds.
 # Removing unused upstream feeds avoids stale routing/telephony/video index warnings.
 cat > feeds.conf.default <<EOF
@@ -123,6 +130,20 @@ make -j"$JOBS" V=s
 OUT="$SRC/bin/targets/x86/64"
 test -d "$OUT"
 
+# Verify that the firmware signing key is trusted by sysupgrade in APK images.
+USIGN_TOOL="$SRC/staging_dir/host/bin/usign"
+UCERT_TOOL="$SRC/staging_dir/host/bin/ucert"
+test -x "$USIGN_TOOL"
+test -x "$UCERT_TOOL"
+test -s "$SRC/key-build.pub"
+FIRMWARE_KEY_FINGERPRINT="$("$USIGN_TOOL" -F -p "$SRC/key-build.pub")"
+test -n "$FIRMWARE_KEY_FINGERPRINT"
+ROOTFS_FIRMWARE_KEY="$(find "$SRC/build_dir" -type f -path "*/etc/opkg/keys/$FIRMWARE_KEY_FINGERPRINT" -print -quit)"
+if [ -z "$ROOTFS_FIRMWARE_KEY" ] || ! cmp -s "$SRC/key-build.pub" "$ROOTFS_FIRMWARE_KEY"; then
+  echo "Firmware usign public key is missing from /etc/opkg/keys in the target root filesystem." >&2
+  exit 22
+fi
+
 # Use the APK tool version shipped by the selected OpenWrt stable tag.
 # This build signs repository indexes and does not assume individual APK signing support.
 APK_TOOL="$SRC/staging_dir/host/bin/apk"
@@ -179,7 +200,8 @@ test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
   printf 'APK_PACKAGE_FILE_SIGNATURES=not-individually-signed\n'
   printf 'APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums\n'
   printf 'APK_REPOSITORY_INDEX_SIGNATURES=verified (%s indexes)\n' "$REPOSITORY_COUNT"
-  printf 'FIRMWARE_UCERT_SIGNATURES=not-enabled\n'
+  printf 'FIRMWARE_UCERT_SIGNATURES=verified (%s images)\\n' "${#images[@]}"
+  printf 'FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/%s\\n' "$FIRMWARE_KEY_FINGERPRINT"
   printf 'FIRMWARE_ASSET_NAMING=version-prefixed-release-assets\n'
 } >> "$ROOT/build-metadata/build-info.txt"
 rm -rf "$VERIFY_ROOT" "$VERIFY_KEYS"
@@ -191,6 +213,15 @@ efi_images=("$OUT"/*-combined-efi.img.gz)
 (("${#bios_images[@]}" > 0)) || { echo "No BIOS combined image was generated" >&2; exit 23; }
 (("${#efi_images[@]}" > 0)) || { echo "No UEFI combined image was generated" >&2; exit 24; }
 images=("${bios_images[@]}" "${efi_images[@]}")
+
+# Require and cryptographically verify the ucert signature for every boot image.
+for image in "${images[@]}"; do
+  test -s "${image}.ucert" || {
+    echo "Missing firmware ucert sidecar for $image" >&2
+    exit 24
+  }
+  "$UCERT_TOOL" -V -m "$image" -c "${image}.ucert" -p "$SRC/key-build.pub"
+done
 
 # Preserve upstream image names and add explicitly versioned release aliases.
 for image in "${images[@]}"; do
