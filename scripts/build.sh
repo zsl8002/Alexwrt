@@ -221,8 +221,8 @@ for image in "${images[@]}"; do
   "$UCERT_TOOL" -V -m "$image" -c "${image}.ucert" -p "$SRC/key-build.pub"
 done
 {
-  printf 'FIRMWARE_UCERT_SIGNATURES=verified (%s images)\\n' "${#images[@]}"
-  printf 'FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/%s\\n' "$FIRMWARE_KEY_FINGERPRINT"
+  printf 'FIRMWARE_UCERT_SIGNATURES=verified (%s images)\n' "${#images[@]}"
+  printf 'FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/%s\n' "$FIRMWARE_KEY_FINGERPRINT"
 } >> "$ROOT/build-metadata/build-info.txt"
 
 # Preserve upstream image names and add explicitly versioned release aliases.
