@@ -164,6 +164,8 @@ fi
 printf 'APK_PACKAGE_SIGNATURES=verified (%s packages)\n' "$APK_COUNT" >> "$ROOT/build-metadata/build-info.txt"
 printf 'APK_REPOSITORY_INDEX_SIGNATURES=verified (%s indexes)\n' "$REPOSITORY_COUNT" >> "$ROOT/build-metadata/build-info.txt"
 printf 'FIRMWARE_UCERT_SIGNATURES=not-enabled\n' >> "$ROOT/build-metadata/build-info.txt"
+rm -rf "$VERIFY_ROOT" "$VERIFY_KEYS"
+rm -f "$REPOSITORIES_FILE"
 
 OUT="$SRC/bin/targets/x86/64"
 test -d "$OUT"
