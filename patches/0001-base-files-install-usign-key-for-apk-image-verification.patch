@@ -1,7 +1,7 @@
 diff --git a/package/base-files/Makefile b/package/base-files/Makefile
 --- a/package/base-files/Makefile
 +++ b/package/base-files/Makefile
-@@ -1,3 +1,13 @@
+@@ -121,3 +121,13 @@
  Build/Compile = $(Build/Compile/Default)
  
 +ifdef CONFIG_SIGNED_PACKAGES
@@ -15,7 +15,7 @@ diff --git a/package/base-files/Makefile b/package/base-files/Makefile
 +endif
 +
  ifneq ($(CONFIG_USE_APK),)
-@@ -1,7 +1,15 @@
+@@ -123,7 +133,15 @@
  ifneq ($(CONFIG_USE_APK),)
  ifndef CONFIG_BUILDBOT
 +ifdef CONFIG_SIGNED_PACKAGES
