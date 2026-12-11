@@ -186,8 +186,9 @@ fi
 "$APK_TOOL" --root "$VERIFY_ROOT" --keys-dir "$VERIFY_KEYS" \
   --no-logfile --usermode --repositories-file /dev/null \
   add --initdb --no-scripts --no-network --no-cache
-test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
-  echo "APK verification root database was not initialized." >&2
+# An empty installed database is valid for repository-index verification; apk --initdb may create it as a zero-byte file.
+test -f "$VERIFY_ROOT/lib/apk/db/installed" || {
+  echo "APK verification root database file was not created." >&2
   exit 22
 }
 # apk update validates each local packages.adb signature; no untrusted bypass is used.
