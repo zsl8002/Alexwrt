@@ -110,6 +110,7 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
 fi
 grep -Fq -- "--repositories-file /dev/null" scripts/build.sh
 grep -Fq "add --initdb --no-scripts --no-network --no-cache" scripts/build.sh
+grep -Fq -- "--no-logfile --usermode --repositories-file /dev/null" scripts/build.sh
 grep -Fq 'APK verification root database was not initialized.' scripts/build.sh
 grep -Fq "mkdir -p \"\$VERIFY_KEYS\" \"\$VERIFY_ROOT/etc/apk\" \"\$VERIFY_ROOT/lib/apk/db\" \"\$VERIFY_ROOT/var/cache/apk\"" scripts/build.sh
 grep -Fq "test -s \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
