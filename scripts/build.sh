@@ -91,7 +91,7 @@ for image in "${images[@]}"; do
   qemu-img check "${base}.qcow2"
 done
 
-# Bundle the built package repository so the optional PassWall IPK can be installed later.
+# Bundle the built package repository so the optional PassWall APK can be installed later.
 if [ -d "$SRC/bin/packages/x86_64" ]; then
   tar -czf "$ROOT/build-metadata/AlexWrt-PassWall-optional-packages-$OPENWRT_VERSION.tar.gz" \
     -C "$SRC/bin/packages" x86_64
