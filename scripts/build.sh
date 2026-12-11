@@ -38,6 +38,8 @@ required=(
   'CONFIG_TARGET_x86_64_DEVICE_generic=y'
   'CONFIG_PACKAGE_luci=y'
   'CONFIG_PACKAGE_luci-i18n-base-zh-cn=y'
+  'CONFIG_PACKAGE_luci-i18n-passwall2-zh-cn=y'
+  'CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=m'
   'CONFIG_PACKAGE_luci-theme-argon=y'
   'CONFIG_PACKAGE_ttyd=y'
   'CONFIG_PACKAGE_luci-app-ttyd=y'
@@ -99,9 +101,20 @@ cp -a "$OUT" "$ROOT/build-metadata/firmware"
 (
   cd "$ROOT/build-metadata/firmware"
   find . -maxdepth 1 -type f -printf '%f\n' | sort > FILES.txt
-  find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
 )
 cp "$ROOT/build-metadata/build-info.txt" "$ROOT/build-metadata/firmware/"
-cp "$ROOT/build-metadata/firmware/SHA256SUMS" "$ROOT/build-metadata/SHA256SUMS"
+
+# Stage every release attachment together and checksum every downloadable asset.
+mkdir -p "$ROOT/build-metadata/release"
+cp -a "$ROOT/build-metadata/firmware/." "$ROOT/build-metadata/release/"
+cp "$ROOT/build-metadata/build-info.txt" "$ROOT/build-metadata/release/"
+optional_archive="$ROOT/build-metadata/AlexWrt-PassWall-optional-packages-$OPENWRT_VERSION.tar.gz"
+if [ -f "$optional_archive" ]; then
+  cp "$optional_archive" "$ROOT/build-metadata/release/"
+fi
+(
+  cd "$ROOT/build-metadata/release"
+  find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name FILES.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+)
 
 echo "Build and image post-processing completed for OpenWrt $OPENWRT_VERSION"
