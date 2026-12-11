@@ -1,10 +1,7 @@
 diff --git a/package/base-files/Makefile b/package/base-files/Makefile
-index 0000000..0000000 100644
 --- a/package/base-files/Makefile
 +++ b/package/base-files/Makefile
-@@ -105,6 +105,15 @@ define Build/Compile/Default
- endef
- Build/Compile = $(Build/Compile/Default)
+@@ -105,6 +105,9 @@ Build/Compile = $(Build/Compile/Default)
  
 +ifdef CONFIG_SIGNED_PACKAGES
 +define Build/Configure
@@ -18,14 +15,18 @@ index 0000000..0000000 100644
 +
  ifneq ($(CONFIG_USE_APK),)
  ifndef CONFIG_BUILDBOT
++ifdef CONFIG_SIGNED_PACKAGES
++  define Package/base-files/install-key
++	mkdir -p $(1)/etc/apk/keys $(1)/etc/opkg/keys
++	$(CP) $(BUILD_KEY_APK_PUB) $(1)/etc/apk/keys/
++	$(CP) $(BUILD_KEY).pub $(1)/etc/opkg/keys/`$(STAGING_DIR_HOST)/bin/usign -F -p $(BUILD_KEY).pub`
++  endef
++else
    define Package/base-files/install-key
  	mkdir -p $(1)/etc/apk/keys
  	$(CP) $(BUILD_KEY_APK_PUB) $(1)/etc/apk/keys/
-+ifdef CONFIG_SIGNED_PACKAGES
-+	mkdir -p $(1)/etc/opkg/keys
-+	$(CP) $(BUILD_KEY).pub $(1)/etc/opkg/keys/`$(STAGING_DIR_HOST)/bin/usign -F -p $(BUILD_KEY).pub`
-+endif
    endef
++endif
  endif
  else
  ifdef CONFIG_SIGNED_PACKAGES
