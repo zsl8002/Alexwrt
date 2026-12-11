@@ -85,7 +85,7 @@ fi
 
 # Post-build signature verification and private-key isolation are mandatory.
 grep -Fq '"$APK_TOOL" --keys-dir "$VERIFY_KEYS" verify "$package_file"' scripts/build.sh
-grep -Fq '--repositories-file "$REPOSITORIES_FILE" update' scripts/build.sh
+grep -Fq -- '--repositories-file "$REPOSITORIES_FILE" update' scripts/build.sh
 grep -Fq 'APK_PACKAGE_SIGNATURES=verified' scripts/build.sh
 grep -Fq 'APK_REPOSITORY_INDEX_SIGNATURES=verified' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=not-enabled' scripts/build.sh
