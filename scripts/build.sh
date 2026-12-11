@@ -115,6 +115,9 @@ fi
 make download -j"$JOBS"
 make -j"$JOBS" V=s
 
+OUT="$SRC/bin/targets/x86/64"
+test -d "$OUT"
+
 # OpenWrt 25.12.6 / APK 3.0.5 signs repository indexes. Individual APK
 # signatures are not supported by this bundled apk mkpkg version. Verify every
 # generated repository index with the same public key embedded into the firmware.
@@ -163,8 +166,6 @@ fi
 rm -rf "$VERIFY_ROOT" "$VERIFY_KEYS"
 rm -f "$REPOSITORIES_FILE"
 
-OUT="$SRC/bin/targets/x86/64"
-test -d "$OUT"
 shopt -s nullglob
 images=("$OUT"/*-combined.img.gz "$OUT"/*-combined-efi.img.gz)
 (("${#images[@]}" > 0)) || { echo "No x86 combined images were generated" >&2; exit 23; }
@@ -190,7 +191,14 @@ done
 
 # Export the same-build APK repositories needed for optional PassWall installation.
 optional_archive="$ROOT/build-metadata/AlexWrt-PassWall-APK-repositories-$OPENWRT_VERSION.tar.gz"
-tar -czf "$optional_archive" -C "$SRC/bin/packages" x86_64
+REPOSITORY_STAGE="$ROOT/build-metadata/package-repositories"
+mkdir -p "$REPOSITORY_STAGE"
+cp -a "$SRC/bin/packages/x86_64" "$REPOSITORY_STAGE/"
+if [ -d "$OUT/packages" ]; then
+  cp -a "$OUT/packages" "$REPOSITORY_STAGE/target-packages"
+fi
+tar -czf "$optional_archive" -C "$REPOSITORY_STAGE" .
+rm -rf "$REPOSITORY_STAGE"
 if tar -tzf "$optional_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; then
   echo "Private signing key leaked into optional package archive." >&2
   exit 25
