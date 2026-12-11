@@ -39,7 +39,7 @@ jobs:
         run: |
           bash scripts/audit.sh
           shellcheck scripts/audit.sh scripts/build.sh
-          yamllint -d relaxed .github/workflows/*.yml
+          yamllint -c .yamllint .github/workflows/*.yml
 
   resolve:
     name: Resolve official stable release
