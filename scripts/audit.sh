@@ -121,14 +121,16 @@ fi
 grep -Fq 'sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile' scripts/build.sh
 grep -Fq "install -m 0644 \"\$SRC/public-key.pem\" \"\$VERIFY_ROOT/etc/apk/keys/public-key.pem\"" scripts/build.sh
 grep -Fq "printf 'ndx file://%s/packages.adb\\n' \"\$repository_dir\"" scripts/build.sh
-grep -Fq 'add --initdb --no-network --no-scripts' scripts/build.sh
+grep -Fq 'add --initdb --no-network --no-scripts --virtual .alexwrt-verify-init' scripts/build.sh
 grep -Fq "test -s \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
+grep -Fq 'trap cleanup_apk_verification EXIT' scripts/build.sh
+grep -Fq 'rm -rf -- "$VERIFY_ROOT"' scripts/build.sh
 grep -Fq -- "--repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
 if grep -Fq 'ROOTFS_APK_DB=' scripts/build.sh; then
   echo "Synthetic APK verification must initialize its own database, not copy a target database." >&2
   exit 3
 fi
-if ! awk '/add --initdb --no-network --no-scripts/{initialized=1} /--repositories-file/{if (!initialized) exit 1; verified=1} END{if (!initialized || !verified) exit 1}' scripts/build.sh; then
+if ! awk '/add --initdb --no-network --no-scripts --virtual .alexwrt-verify-init/{initialized=1} /--repositories-file/{if (!initialized) exit 1; verified=1} END{if (!initialized || !verified) exit 1}' scripts/build.sh; then
   echo "APK verification must initialize the database before updating signed indexes." >&2
   exit 3
 fi
