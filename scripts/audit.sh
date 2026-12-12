@@ -117,6 +117,7 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
   echo 'BUILDBOT must remain disabled for local APK public-key embedding.' >&2
   exit 3
 fi
+# shellcheck disable=SC2016 # Match literal shell source; variables must not expand in this audit pattern.
 grep -Fq 'sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile' scripts/build.sh
 grep -Fq "install -m 0644 \"\$SRC/public-key.pem\" \"\$VERIFY_ROOT/etc/apk/keys/public-key.pem\"" scripts/build.sh
 grep -Fq "printf 'ndx file://%s/packages.adb\\n' \"\$repository_dir\"" scripts/build.sh
