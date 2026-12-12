@@ -298,13 +298,17 @@ cp "$ROOT/build-metadata/build.log" "$ROOT/build-metadata/release/"
 
 (
   cd "$ROOT/build-metadata/release"
+  # Keep temporary manifests outside the release directory so they cannot
+  # accidentally include themselves in FILES.txt or SHA256SUMS.
+  files_tmp="$ROOT/build-metadata/release-FILES.txt.tmp"
+  sums_tmp="$ROOT/build-metadata/release-SHA256SUMS.tmp"
   {
     find . -maxdepth 1 -type f ! -name FILES.txt ! -name SHA256SUMS -printf '%f\n'
     printf 'FILES.txt\n'
-  } | sort > FILES.txt.tmp
-  mv FILES.txt.tmp FILES.txt
-  find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.tmp
-  mv SHA256SUMS.tmp SHA256SUMS
+  } | sort > "$files_tmp"
+  mv "$files_tmp" FILES.txt
+  find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > "$sums_tmp"
+  mv "$sums_tmp" SHA256SUMS
   sha256sum --check SHA256SUMS
 )
 
