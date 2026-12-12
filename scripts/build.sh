@@ -162,6 +162,13 @@ fi
 
 VERIFY_ROOT="$ROOT/build-metadata/apk-verify-root"
 REPOSITORIES_FILE="$ROOT/build-metadata/apk-repositories.txt"
+cleanup_apk_verification() {
+  rm -rf -- "$VERIFY_ROOT"
+  rm -f -- "$REPOSITORIES_FILE"
+}
+# The verification root is created by sudo-owned APK database operations.
+# Always remove it on success or failure so artifact upload cannot hit EACCES.
+trap cleanup_apk_verification EXIT
 mkdir -p "$VERIFY_ROOT/etc/apk/keys" "$VERIFY_ROOT/lib/apk/db" "$VERIFY_ROOT/var/cache/apk"
 # Use the same default trust-key location as an installed OpenWrt system.
 install -m 0644 "$SRC/public-key.pem" "$VERIFY_ROOT/etc/apk/keys/public-key.pem"
@@ -188,7 +195,7 @@ fi
 # --root database. Use sudo so the database is created at $VERIFY_ROOT/lib/apk/db.
 # Do not copy the target-rootfs database into this synthetic verification root.
 sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
-  add --initdb --no-network --no-scripts
+  add --initdb --no-network --no-scripts --virtual .alexwrt-verify-init
 test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
   echo "APK --initdb did not create an installed database." >&2
   exit 22
@@ -210,8 +217,7 @@ sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
   printf 'APK_REPOSITORY_INDEX_SIGNATURES=verified (%s indexes)\n' "$REPOSITORY_COUNT"
   printf 'FIRMWARE_ASSET_NAMING=version-prefixed-release-assets\n'
 } >> "$ROOT/build-metadata/build-info.txt"
-rm -rf "$VERIFY_ROOT"
-rm -f "$REPOSITORIES_FILE"
+# EXIT trap removes the temporary verification root and repository file.
 
 shopt -s nullglob
 bios_images=("$OUT"/*-combined.img.gz)
