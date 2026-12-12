@@ -136,7 +136,7 @@ if grep -Fq 'ROOTFS_APK_DB=' scripts/build.sh; then
   echo "Synthetic APK verification must initialize its own database, not copy a target database." >&2
   exit 3
 fi
-if ! awk '/add --initdb --no-network --no-scripts --virtual .alexwrt-verify-init/{initialized=1} /--repositories-file/{if (!initialized) exit 1; verified=1} END{if (!initialized || !verified) exit 1}' scripts/build.sh; then
+if ! awk 'index($0, "add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification") {initialized=1} index($0, "--repositories-file") {if (!initialized) exit 1; verified=1} END {if (!initialized || !verified) exit 1}' scripts/build.sh; then
   echo "APK verification must initialize the database before updating signed indexes." >&2
   exit 3
 fi
