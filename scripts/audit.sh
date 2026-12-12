@@ -117,17 +117,17 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
   echo 'BUILDBOT must remain disabled for local APK public-key embedding.' >&2
   exit 3
 fi
-grep -Fq "mkdir -p \"\$VERIFY_ROOT/etc/apk/keys\" \"\$VERIFY_ROOT/lib/apk/db\" \"\$VERIFY_ROOT/var/cache/apk\"" scripts/build.sh
+grep -Fq 'sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile' scripts/build.sh
 grep -Fq "install -m 0644 \"\$SRC/public-key.pem\" \"\$VERIFY_ROOT/etc/apk/keys/public-key.pem\"" scripts/build.sh
 grep -Fq "printf 'ndx file://%s/packages.adb\\n' \"\$repository_dir\"" scripts/build.sh
-grep -Fq 'add --initdb --usermode --no-network --no-scripts' scripts/build.sh
+grep -Fq 'add --initdb --no-network --no-scripts' scripts/build.sh
 grep -Fq "test -s \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
 grep -Fq -- "--repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
 if grep -Fq 'ROOTFS_APK_DB=' scripts/build.sh; then
   echo "Synthetic APK verification must initialize its own database, not copy a target database." >&2
   exit 3
 fi
-if ! awk '/add --initdb --usermode --no-network --no-scripts/{initialized=1} /--repositories-file/{if (!initialized) exit 1; verified=1} END{if (!initialized || !verified) exit 1}' scripts/build.sh; then
+if ! awk '/add --initdb --no-network --no-scripts/{initialized=1} /--repositories-file/{if (!initialized) exit 1; verified=1} END{if (!initialized || !verified) exit 1}' scripts/build.sh; then
   echo "APK verification must initialize the database before updating signed indexes." >&2
   exit 3
 fi
