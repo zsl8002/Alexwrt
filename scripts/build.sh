@@ -183,10 +183,11 @@ if [ "$REPOSITORY_COUNT" -eq 0 ]; then
   exit 22
 fi
 
-# Initialize a clean APK database using apk's supported --initdb flow.
+# Initialize a clean usermode APK database: the GitHub Actions runner is non-root.
+# --usermode is an apk add --initdb option (not an apk update/global option).
 # Do not copy the target-rootfs database into a synthetic host-side root.
 "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
-  add --initdb --no-network --no-scripts
+  add --initdb --usermode --no-network --no-scripts
 test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
   echo "APK --initdb did not create an installed database." >&2
   exit 22
