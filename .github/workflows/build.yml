@@ -2,7 +2,7 @@ name: AlexWrt Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/pve-sysupgrade-artifacts']
   workflow_dispatch:
     inputs:
       openwrt_tag:
