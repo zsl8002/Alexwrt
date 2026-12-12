@@ -121,7 +121,7 @@ fi
 # shellcheck disable=SC2016 # Match literal source text, not expand shell variables.
 grep -Fq '"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile' scripts/build.sh
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
-if grep -Fq 'sudo "$APK_TOOL"' scripts/build.sh; then
+if grep -Fq "sudo \"\$APK_TOOL\"" scripts/build.sh; then
   echo "APK verification must not create root-owned files." >&2
   exit 3
 fi
@@ -130,7 +130,7 @@ grep -Fq "printf 'ndx file://%s/packages.adb\\n' \"\$repository_dir\"" scripts/b
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
 grep -Fq "test -s \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
 grep -Fq 'trap cleanup_apk_verification EXIT' scripts/build.sh
-grep -Fq 'rm -rf -- "$VERIFY_ROOT"' scripts/build.sh
+grep -Fq "rm -rf -- \"\$VERIFY_ROOT\"" scripts/build.sh
 grep -Fq -- "--repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
 if grep -Fq 'ROOTFS_APK_DB=' scripts/build.sh; then
   echo "Synthetic APK verification must initialize its own database, not copy a target database." >&2
