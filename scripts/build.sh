@@ -190,14 +190,14 @@ if [ "$REPOSITORY_COUNT" -eq 0 ]; then
   exit 22
 fi
 
-# Initialize the isolated APK database as root. In apk-tools 3.0.5, --usermode
-# selects the per-user database location and does not initialize the requested
-# --root database. Use sudo so the database is created at $VERIFY_ROOT/lib/apk/db.
-# Do not copy the target-rootfs database into this synthetic verification root.
-sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
-  add --initdb --no-network --no-scripts --virtual .alexwrt-verify-init
+# apk-tools 3.0.5 creates the database during a transaction. --initdb
+# without a package constraint can return success without persisting an installed
+# database. An empty virtual package forces a real, network-free DB commit.
+# Run as the workflow user (not sudo) to keep the verification tree uploadable.
+"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
+  add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification
 test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
-  echo "APK --initdb did not create an installed database." >&2
+  echo "APK virtual-package initialization did not create an installed database." >&2
   exit 22
 }
 test -s "$VERIFY_ROOT/etc/apk/keys/public-key.pem" || {
@@ -206,7 +206,7 @@ test -s "$VERIFY_ROOT/etc/apk/keys/public-key.pem" || {
 }
 # apk update validates every local APK v3 index against the installed trust key.
 # Package files are not individually signed; their checksums are covered by the signed index.
-sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
+"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
   --repositories-file "$REPOSITORIES_FILE" update
 
 {
