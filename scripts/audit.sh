@@ -118,10 +118,16 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
   exit 3
 fi
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand in this audit pattern.
-grep -Fq 'sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal source text, not expand shell variables.
+grep -Fq '"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile' scripts/build.sh
+grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
+if grep -Fq 'sudo "$APK_TOOL"' scripts/build.sh; then
+  echo "APK verification must not create root-owned files." >&2
+  exit 3
+fi
 grep -Fq "install -m 0644 \"\$SRC/public-key.pem\" \"\$VERIFY_ROOT/etc/apk/keys/public-key.pem\"" scripts/build.sh
 grep -Fq "printf 'ndx file://%s/packages.adb\\n' \"\$repository_dir\"" scripts/build.sh
-grep -Fq 'add --initdb --no-network --no-scripts --virtual .alexwrt-verify-init' scripts/build.sh
+grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
 grep -Fq "test -s \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
 grep -Fq 'trap cleanup_apk_verification EXIT' scripts/build.sh
 grep -Fq 'rm -rf -- "$VERIFY_ROOT"' scripts/build.sh
