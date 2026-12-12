@@ -119,7 +119,7 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
 fi
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand in this audit pattern.
 # shellcheck disable=SC2016 # Match literal source text, not expand shell variables.
-grep -Fq '"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile' scripts/build.sh
+grep -Fq '"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile --usermode' scripts/build.sh
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
 if grep -Fq "sudo \"\$APK_TOOL\"" scripts/build.sh; then
   echo "APK verification must not create root-owned files." >&2
