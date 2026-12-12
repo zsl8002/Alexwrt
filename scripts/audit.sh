@@ -120,6 +120,10 @@ fi
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand in this audit pattern.
 # shellcheck disable=SC2016 # Match literal source text, not expand shell variables.
 grep -Fq '"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile --usermode' scripts/build.sh
+if ! awk 'index($0, "\"$APK_TOOL\" --arch x86_64 --root \"$VERIFY_ROOT\" --no-logfile --usermode") {calls++} index($0, "--repositories-file \"$REPOSITORIES_FILE\" update") {updated=1} END {if (calls != 2 || !updated) exit 1}' scripts/build.sh; then
+  echo "Both APK database initialization and repository update must run in usermode." >&2
+  exit 3
+fi
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
 if grep -Fq "sudo \"\$APK_TOOL\"" scripts/build.sh; then
   echo "APK verification must not create root-owned files." >&2
