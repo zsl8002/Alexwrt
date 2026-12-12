@@ -119,20 +119,20 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
 fi
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand in this audit pattern.
 # shellcheck disable=SC2016 # Match literal source text, not expand shell variables.
-grep -Fq '  add --initdb --no-network --no-scripts --usermode \\' scripts/build.sh
+grep -Fq 'add --initdb --no-network --no-scripts --usermode' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal source text; verify usermode is limited to apk add.
 if ! awk '/add --initdb --no-network --no-scripts --usermode/ {initialized=1} /--repositories-file "\$REPOSITORIES_FILE" update/ {updated=1; if (index($0, "--usermode")) invalid=1} END {if (!initialized || !updated || invalid) exit 1}' scripts/build.sh; then
   echo "APK usermode must be passed to the add applet only; update must use the normal command options." >&2
   exit 3
 fi
-grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
+grep -Fq -- '--virtual alexwrt-apk-index-verification' scripts/build.sh
 if grep -Fq "sudo \"\$APK_TOOL\"" scripts/build.sh; then
   echo "APK verification must not create root-owned files." >&2
   exit 3
 fi
 grep -Fq "install -m 0644 \"\$SRC/public-key.pem\" \"\$VERIFY_ROOT/etc/apk/keys/public-key.pem\"" scripts/build.sh
 grep -Fq "printf 'ndx file://%s/packages.adb\\n' \"\$repository_dir\"" scripts/build.sh
-grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
+grep -Fq -- '--virtual alexwrt-apk-index-verification' scripts/build.sh
 grep -Fq "test -s \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
 grep -Fq 'trap cleanup_apk_verification EXIT' scripts/build.sh
 grep -Fq "rm -rf -- \"\$VERIFY_ROOT\"" scripts/build.sh
@@ -141,7 +141,7 @@ if grep -Fq 'ROOTFS_APK_DB=' scripts/build.sh; then
   echo "Synthetic APK verification must initialize its own database, not copy a target database." >&2
   exit 3
 fi
-if ! awk 'index($0, "add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification") {initialized=1} index($0, "--repositories-file") {if (!initialized) exit 1; verified=1} END {if (!initialized || !verified) exit 1}' scripts/build.sh; then
+if ! awk 'index($0, "add --initdb --no-network --no-scripts --usermode") {initialized=1} index($0, "--virtual alexwrt-apk-index-verification") {virtual=1} index($0, "--repositories-file") {if (!initialized) exit 1; verified=1} END {if (!initialized || !virtual || !verified) exit 1}' scripts/build.sh; then
   echo "APK verification must initialize the database before updating signed indexes." >&2
   exit 3
 fi
