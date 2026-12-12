@@ -131,6 +131,8 @@ if ! awk '/add --initdb --usermode --no-network --no-scripts/{initialized=1} /--
   echo "APK verification must initialize the database before updating signed indexes." >&2
   exit 3
 fi
+grep -Fq 'files_tmp="$ROOT/build-metadata/release-FILES.txt.tmp"' scripts/build.sh
+grep -Fq 'sums_tmp="$ROOT/build-metadata/release-SHA256SUMS.tmp"' scripts/build.sh
 grep -Fq 'find . -maxdepth 1 -type f ! -name SHA256SUMS -print0' scripts/build.sh
 grep -Fq "printf 'FILES.txt" scripts/build.sh
 grep -Fq 'find . -maxdepth 1 -type f ! -name FILES.txt -printf' scripts/build.sh
