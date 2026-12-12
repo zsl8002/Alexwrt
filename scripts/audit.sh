@@ -119,10 +119,10 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
 fi
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand in this audit pattern.
 # shellcheck disable=SC2016 # Match literal source text, not expand shell variables.
-grep -Fq '"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile --usermode' scripts/build.sh
-# shellcheck disable=SC2016 # Match literal source text; the dollar-prefixed names are shell variables in scripts/build.sh.
-if ! awk 'index($0, "\"$APK_TOOL\" --arch x86_64 --root \"$VERIFY_ROOT\" --no-logfile --usermode") {calls++} index($0, "--repositories-file \"$REPOSITORIES_FILE\" update") {updated=1} END {if (calls != 2 || !updated) exit 1}' scripts/build.sh; then
-  echo "Both APK database initialization and repository update must run in usermode." >&2
+grep -Fq '  add --initdb --no-network --no-scripts --usermode \\' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal source text; verify usermode is limited to apk add.
+if ! awk '/add --initdb --no-network --no-scripts --usermode/ {initialized=1} /--repositories-file "\$REPOSITORIES_FILE" update/ {updated=1; if (index($0, "--usermode")) invalid=1} END {if (!initialized || !updated || invalid) exit 1}' scripts/build.sh; then
+  echo "APK usermode must be passed to the add applet only; update must use the normal command options." >&2
   exit 3
 fi
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
