@@ -183,11 +183,12 @@ if [ "$REPOSITORY_COUNT" -eq 0 ]; then
   exit 22
 fi
 
-# Initialize a clean usermode APK database: the GitHub Actions runner is non-root.
-# --usermode is an apk add --initdb option (not an apk update/global option).
-# Do not copy the target-rootfs database into a synthetic host-side root.
-"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
-  add --initdb --usermode --no-network --no-scripts
+# Initialize the isolated APK database as root. In apk-tools 3.0.5, --usermode
+# selects the per-user database location and does not initialize the requested
+# --root database. Use sudo so the database is created at $VERIFY_ROOT/lib/apk/db.
+# Do not copy the target-rootfs database into this synthetic verification root.
+sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
+  add --initdb --no-network --no-scripts
 test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
   echo "APK --initdb did not create an installed database." >&2
   exit 22
@@ -198,7 +199,7 @@ test -s "$VERIFY_ROOT/etc/apk/keys/public-key.pem" || {
 }
 # apk update validates every local APK v3 index against the installed trust key.
 # Package files are not individually signed; their checksums are covered by the signed index.
-"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
+sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
   --repositories-file "$REPOSITORIES_FILE" update
 
 {
