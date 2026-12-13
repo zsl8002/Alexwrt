@@ -269,28 +269,21 @@ efi_images=("$OUT"/*-combined-efi.img.gz)
 images=("${bios_images[@]}" "${efi_images[@]}")
 
 # OpenWrt embeds the ucert signature in each x86 combined image using fwtool.
-# Extract the signature and the unsigned payload; verify the SHA256 digest that
-# the upstream image recipe signed, not the image including its signature trailer.
+# Match the device-side sysupgrade verification path: extract the certificate,
+# strip the fwtool trailer, and verify the original unsigned image byte stream.
 FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"
 test -x "$FWTOOL_TOOL"
 for image in "${images[@]}"; do
   signature_file="${image}.ucert"
-  unsigned_image="${image}.unsigned.tmp"
-  message_file="${image}.sha256sum.verify.tmp"
-  "$FWTOOL_TOOL" -s "$signature_file" "$image"
+  "$FWTOOL_TOOL" -q -s "$signature_file" "$image"
   test -s "$signature_file" || {
     echo "Embedded firmware ucert signature could not be extracted from $image" >&2
     exit 24
   }
-  "$FWTOOL_TOOL" -T "$image" > "$unsigned_image"
-  test -s "$unsigned_image" || {
-    echo "Unsigned firmware payload extraction failed for $image" >&2
-    exit 24
-  }
-  sha256sum "$unsigned_image" | awk '{print $1}' > "$message_file"
-  "$UCERT_TOOL" -V -m "$message_file" -c "$signature_file" -p "$SRC/key-build.pub"
-  rm -f -- "$unsigned_image" "$message_file"
+  "$FWTOOL_TOOL" -q -T -s /dev/null "$image" |
+    "$UCERT_TOOL" -V -m - -c "$signature_file" -p "$SRC/key-build.pub"
 done
+
 {
   printf 'FIRMWARE_UCERT_SIGNATURES=verified (%s images)\n' "${#images[@]}"
   printf 'FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/%s\n' "$FIRMWARE_KEY_FINGERPRINT"
