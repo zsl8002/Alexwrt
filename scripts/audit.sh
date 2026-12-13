@@ -121,7 +121,7 @@ fi
 # Keep it on that subcommand; apk update inherits the initialized usermode DB.
 # shellcheck disable=SC2016 # Match literal source text, not expand shell variables.
 grep -Fq 'add --initdb --no-network --no-scripts --usermode --virtual alexwrt-apk-index-verification' scripts/build.sh
-if grep -Fq -- '--repositories-file "$REPOSITORIES_FILE" update' scripts/build.sh && grep -Fq -- '--repositories-file "$REPOSITORIES_FILE" --usermode update' scripts/build.sh; then
+if ! awk '/--repositories-file "\$REPOSITORIES_FILE" update/ {if (previous ~ /--usermode/) exit 1; found=1} {previous=$0} END {if (!found) exit 1}' scripts/build.sh; then
   echo "The APK update command must not receive the add-only --usermode option." >&2
   exit 3
 fi
