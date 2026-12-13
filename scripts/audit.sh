@@ -110,6 +110,21 @@ grep -Fq 'APK_PACKAGE_FILE_SIGNATURES=not-individually-signed' scripts/build.sh
 grep -Fq 'APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums' scripts/build.sh
 grep -Fq 'APK_REPOSITORY_INDEX_SIGNATURES=verified' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' scripts/build.sh
+grep -Fq 'make tools/install -j"$JOBS"' scripts/build.sh
+grep -Fq '"$USIGN_TOOL" -G -s "$SRC/key-build" -p "$SRC/key-build.pub"' scripts/build.sh
+grep -Fq '"$UCERT_TOOL" -I -c "$SRC/key-build.ucert"' scripts/build.sh
+grep -Fq '"$UCERT_TOOL" -V -c "$SRC/key-build.ucert" -p "$SRC/key-build.pub"' scripts/build.sh
+if ! awk '
+  /make download -j"\$JOBS"/ {download=NR}
+  /make tools\/install -j"\$JOBS"/ {tools=NR}
+  /usign" -G -s "\$SRC\/key-build"/ {key=NR}
+  /ucert" -I -c "\$SRC\/key-build.ucert"/ {cert=NR}
+  /make -j"\$JOBS" V=s/ {build=NR}
+  END {if (!(download && tools > download && key > tools && cert > key && build > cert)) exit 1}
+' scripts/build.sh; then
+  echo "Firmware signing keys and certificate must be initialized before parallel image compilation." >&2
+  exit 3
+fi
 grep -Fq 'FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/' scripts/build.sh
 grep -Fq "git apply --check \"\$FIRMWARE_KEY_PATCH\"" scripts/build.sh
 grep -Fq 'ROOTFS_FIRMWARE_KEY=' scripts/build.sh
