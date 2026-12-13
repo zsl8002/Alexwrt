@@ -118,7 +118,7 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
   exit 3
 fi
 if grep -Fq -- '--usermode' scripts/build.sh; then
-  echo "The selected APK tool does not support --usermode; verification must use the runner-owned root." >&2
+  echo "The selected APK tool does not support --usermode; verification must not pass this unsupported option." >&2
   exit 3
 fi
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand in this audit pattern.
