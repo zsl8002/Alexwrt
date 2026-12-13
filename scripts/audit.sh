@@ -117,12 +117,16 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
   echo 'BUILDBOT must remain disabled for local APK public-key embedding.' >&2
   exit 3
 fi
-# shellcheck disable=SC2016 # Match literal shell source; variables must not expand in this audit pattern.
+# apk-tools 3.0.5 accepts --usermode only for the add --initdb operation.
+# Keep it on that subcommand; apk update inherits the initialized usermode DB.
 # shellcheck disable=SC2016 # Match literal source text, not expand shell variables.
-grep -Fq '"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile --usermode' scripts/build.sh
-# shellcheck disable=SC2016 # Match literal source text; the dollar-prefixed names are shell variables in scripts/build.sh.
-if ! awk 'index($0, "\"$APK_TOOL\" --arch x86_64 --root \"$VERIFY_ROOT\" --no-logfile --usermode") {calls++} index($0, "--repositories-file \"$REPOSITORIES_FILE\" update") {updated=1} END {if (calls != 2 || !updated) exit 1}' scripts/build.sh; then
-  echo "Both APK database initialization and repository update must run in usermode." >&2
+grep -Fq 'add --initdb --no-network --no-scripts --usermode --virtual alexwrt-apk-index-verification' scripts/build.sh
+if grep -Fq -- '--repositories-file "$REPOSITORIES_FILE" update' scripts/build.sh && grep -Fq -- '--repositories-file "$REPOSITORIES_FILE" --usermode update' scripts/build.sh; then
+  echo "The APK update command must not receive the add-only --usermode option." >&2
+  exit 3
+fi
+if ! awk 'index($0, "add --initdb --no-network --no-scripts --usermode --virtual alexwrt-apk-index-verification") {initialized=1} index($0, "--repositories-file \"$REPOSITORIES_FILE\" update") {if (!initialized) exit 1; updated=1} END {if (!initialized || !updated) exit 1}' scripts/build.sh; then
+  echo "APK index verification must initialize the usermode database before updating signed indexes." >&2
   exit 3
 fi
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
