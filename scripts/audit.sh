@@ -108,6 +108,11 @@ grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/' scripts/build.sh
 grep -Fq "git apply --check \"\$FIRMWARE_KEY_PATCH\"" scripts/build.sh
 grep -Fq 'ROOTFS_FIRMWARE_KEY=' scripts/build.sh
+grep -Fq 'FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"' scripts/build.sh
+grep -Fq 'Applying the OpenWrt firmware-signing sequence to $image' scripts/build.sh
+grep -Fq '"$USIGN_TOOL" -S -m "$image" -s "$SRC/key-build" -x "${image}.sig"' scripts/build.sh
+grep -Fq '"$UCERT_TOOL" -A -c "${image}.ucert" -x "${image}.sig"' scripts/build.sh
+grep -Fq '"$FWTOOL_TOOL" -S "${image}.ucert" "$image"' scripts/build.sh
 grep -Fq "\"\$UCERT_TOOL\" -V -m \"\$image\" -c \"\${image}.ucert\" -p \"\$SRC/key-build.pub\"" scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' .github/workflows/publish.yml
 grep -Fq "AlexWrt-Firmware-usign-public-key-\$VERSION.pub" .github/workflows/publish.yml
