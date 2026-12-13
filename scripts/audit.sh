@@ -52,7 +52,9 @@ grep -Fq "! -name 'openwrt-x86-64-generic-*.img.gz'" scripts/build.sh
 grep -Fq "find \"\$OUT\" -mindepth 1 -maxdepth 1 -type f" scripts/build.sh
 grep -Fq "bios_images=(\"\$OUT\"/*-combined.img.gz)" scripts/build.sh
 grep -Fq "efi_images=(\"\$OUT\"/*-combined-efi.img.gz)" scripts/build.sh
+# shellcheck disable=SC2016 # Match literal source text; variables must not expand.
 grep -Fq 'signed_images=("$OUT"/*-squashfs-combined.img.gz "$OUT"/*-squashfs-combined-efi.img.gz)' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal source text; variables must not expand.
 grep -Fq 'for image in "${signed_images[@]}"; do' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_UNSIGNED_IMAGES=2 (ext4 BIOS/UEFI; upstream x86 pipeline does not embed ucert)' scripts/build.sh
 grep -Fq "*-combined-efi.qcow2" .github/workflows/publish.yml
@@ -122,6 +124,7 @@ grep -Fq 'Extracting embedded OpenWrt firmware signature from $image' scripts/bu
 grep -Fq '"$FWTOOL_TOOL" -s "${FIRMWARE_VERIFY_TMP}.ucert" "$image"' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand.
 grep -Fq '"$FWTOOL_TOOL" -q -T -s /dev/null "$image" > "$FIRMWARE_VERIFY_TMP"' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal source text; variables must not expand.
 grep -Fq 'gzip -t -- "$FIRMWARE_VERIFY_TMP"' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand.
 grep -Fq '"$UCERT_TOOL" -V -q -m "$FIRMWARE_VERIFY_TMP" -c "${FIRMWARE_VERIFY_TMP}.ucert" -p "$SRC/key-build.pub"' scripts/build.sh
