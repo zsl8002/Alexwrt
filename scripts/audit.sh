@@ -130,9 +130,8 @@ grep -Fq "git apply --check \"\$FIRMWARE_KEY_PATCH\"" scripts/build.sh
 grep -Fq 'ROOTFS_FIRMWARE_KEY=' scripts/build.sh
 grep -Fq 'FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"' scripts/build.sh
 grep -Fq '"$FWTOOL_TOOL" -s "$signature_file" "$image"' scripts/build.sh
-grep -Fq '"$FWTOOL_TOOL" -T "$image" > "$unsigned_image"' scripts/build.sh
-grep -Fq 'sha256sum "$unsigned_image" | awk' scripts/build.sh
-grep -Fq '"$UCERT_TOOL" -V -m "$message_file" -c "$signature_file" -p "$SRC/key-build.pub"' scripts/build.sh
+grep -Fq '"$FWTOOL_TOOL" -q -T -s /dev/null "$image" |' scripts/build.sh
+grep -Fq '"$UCERT_TOOL" -V -m - -c "$signature_file" -p "$SRC/key-build.pub"' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' .github/workflows/publish.yml
 grep -Fq "AlexWrt-Firmware-usign-public-key-\$VERSION.pub" .github/workflows/publish.yml
 grep -Fq 'etc/opkg/keys' patches/0001-base-files-install-usign-key-for-apk-image-verification.patch
