@@ -129,7 +129,7 @@ grep -Fq 'FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/' scripts/build.sh
 grep -Fq "git apply --check \"\$FIRMWARE_KEY_PATCH\"" scripts/build.sh
 grep -Fq 'ROOTFS_FIRMWARE_KEY=' scripts/build.sh
 grep -Fq 'FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"' scripts/build.sh
-grep -Fq '"$FWTOOL_TOOL" -s "$signature_file" "$image"' scripts/build.sh
+grep -Fq '"$FWTOOL_TOOL" -q -s "$signature_file" "$image"' scripts/build.sh
 grep -Fq '"$FWTOOL_TOOL" -q -T -s /dev/null "$image" |' scripts/build.sh
 grep -Fq '"$UCERT_TOOL" -V -m - -c "$signature_file" -p "$SRC/key-build.pub"' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' .github/workflows/publish.yml
