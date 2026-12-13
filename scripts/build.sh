@@ -231,21 +231,17 @@ efi_images=("$OUT"/*-combined-efi.img.gz)
 (("${#efi_images[@]}" > 0)) || { echo "No UEFI combined image was generated" >&2; exit 24; }
 images=("${bios_images[@]}" "${efi_images[@]}")
 
-# OpenWrt's x86 image pipeline may leave the BIOS combined image unsigned
-# while signing the EFI variant. Sign any missing image with the exact same
-# usign/ucert/fwtool sequence used by OpenWrt's append-metadata build rule.
-# Never downgrade this to a presence-only check: every published boot image
-# must carry a cryptographically valid firmware signature.
+# OpenWrt's x86 image target embeds the ucert signature in each image,
+# but copies only the image (not the temporary .ucert file) into bin/targets.
+# Extract the already-embedded certificate instead of signing the image again.
+# Re-signing here would append a second signature and would not repair provenance.
 for image in "${images[@]}"; do
   if [ ! -s "${image}.ucert" ]; then
-    echo "Applying the OpenWrt firmware-signing sequence to $image"
-    cp -- "$SRC/key-build.ucert" "${image}.ucert"
-    "$USIGN_TOOL" -S -m "$image" -s "$SRC/key-build" -x "${image}.sig"
-    "$UCERT_TOOL" -A -c "${image}.ucert" -x "${image}.sig"
-    "$FWTOOL_TOOL" -S "${image}.ucert" "$image"
+    echo "Extracting embedded OpenWrt firmware signature from $image"
+    "$FWTOOL_TOOL" -s "${image}.ucert" "$image"
   fi
   test -s "${image}.ucert" || {
-    echo "Missing firmware ucert sidecar after signing: $image" >&2
+    echo "Missing embedded firmware ucert signature: $image" >&2
     exit 24
   }
   "$UCERT_TOOL" -V -m "$image" -c "${image}.ucert" -p "$SRC/key-build.pub"
