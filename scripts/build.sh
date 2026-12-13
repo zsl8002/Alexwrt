@@ -166,9 +166,13 @@ fi
 
 VERIFY_ROOT="$ROOT/build-metadata/apk-verify-root"
 REPOSITORIES_FILE="$ROOT/build-metadata/apk-repositories.txt"
+FIRMWARE_VERIFY_TMP=""
 cleanup_apk_verification() {
   rm -rf -- "$VERIFY_ROOT"
   rm -f -- "$REPOSITORIES_FILE"
+  if [ -n "$FIRMWARE_VERIFY_TMP" ]; then
+    rm -f -- "$FIRMWARE_VERIFY_TMP" "$FIRMWARE_VERIFY_TMP.ucert"
+  fi
 }
 # The verification root is created by sudo-owned APK database operations.
 # Always remove it on success or failure so artifact upload cannot hit EACCES.
@@ -236,17 +240,25 @@ images=("${bios_images[@]}" "${efi_images[@]}")
 # Extract the already-embedded certificate instead of signing the image again.
 # Re-signing here would append a second signature and would not repair provenance.
 for image in "${images[@]}"; do
-  if [ ! -s "${image}.ucert" ]; then
-    echo "Extracting embedded OpenWrt firmware signature from $image"
-    "$FWTOOL_TOOL" -s "${image}.ucert" "$image"
-  fi
-  test -s "${image}.ucert" || {
+  # The published x86 images are gzip-compressed after fwtool appends the
+  # signature. fwtool operates on the uncompressed image, not the .img.gz
+  # container; decompress to a temporary file before extracting/verifying.
+  echo "Extracting embedded OpenWrt firmware signature from $image"
+  gzip -t -- "$image"
+  FIRMWARE_VERIFY_TMP="$(mktemp "$ROOT/build-metadata/firmware-raw.XXXXXX")"
+  gzip -dc -- "$image" > "$FIRMWARE_VERIFY_TMP"
+  "$FWTOOL_TOOL" -s "${FIRMWARE_VERIFY_TMP}.ucert" "$FIRMWARE_VERIFY_TMP"
+  test -s "${FIRMWARE_VERIFY_TMP}.ucert" || {
     echo "Missing embedded firmware ucert signature: $image" >&2
     exit 24
   }
-  # Strip the appended fwtool signature chunk before ucert verifies the signed payload.
-  "$FWTOOL_TOOL" -q -T -s /dev/null "$image" |
-    "$UCERT_TOOL" -V -q -m - -c "${image}.ucert" -p "$SRC/key-build.pub"
+  # Strip the appended fwtool signature chunk from the raw image before
+  # ucert verifies the original signed payload against the build public key.
+  "$FWTOOL_TOOL" -q -T -s /dev/null "$FIRMWARE_VERIFY_TMP" |
+    "$UCERT_TOOL" -V -q -m - -c "${FIRMWARE_VERIFY_TMP}.ucert" -p "$SRC/key-build.pub"
+  cp -- "${FIRMWARE_VERIFY_TMP}.ucert" "${image}.ucert"
+  rm -f -- "$FIRMWARE_VERIFY_TMP" "${FIRMWARE_VERIFY_TMP}.ucert"
+  FIRMWARE_VERIFY_TMP=""
 done
 {
   printf 'FIRMWARE_UCERT_SIGNATURES=verified (%s images)\n' "${#images[@]}"

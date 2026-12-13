@@ -113,8 +113,17 @@ grep -Fq 'ROOTFS_FIRMWARE_KEY=' scripts/build.sh
 grep -Fq 'FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"' scripts/build.sh
 # shellcheck disable=SC2016 # Match the literal log message in build.sh.
 grep -Fq 'Extracting embedded OpenWrt firmware signature from $image' scripts/build.sh
+# Firmware images are gzip-compressed after fwtool appends the ucert chunk.
+# Audit that verification decompresses first and never feeds .img.gz to fwtool.
+grep -Fq 'gzip -t -- "$image"' scripts/build.sh
+grep -Fq 'gzip -dc -- "$image" > "$FIRMWARE_VERIFY_TMP"' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal shell source; variables must not expand.
+grep -Fq '"$FWTOOL_TOOL" -s "${FIRMWARE_VERIFY_TMP}.ucert" "$FIRMWARE_VERIFY_TMP"' scripts/build.sh
 # shellcheck disable=SC2016 # Match the literal command in build.sh.
-grep -Fq '"$FWTOOL_TOOL" -s "${image}.ucert" "$image"' scripts/build.sh
+if grep -Fq '"$FWTOOL_TOOL" -s "${image}.ucert" "$image"' scripts/build.sh; then
+  echo "fwtool must verify the decompressed raw image, not the gzip container." >&2
+  exit 3
+fi
 # shellcheck disable=SC2016 # Match the literal command in build.sh.
 if grep -Fq '"$USIGN_TOOL" -S -m "$image"' scripts/build.sh; then
   echo "Post-processing must extract OpenWrt's embedded signature, not append a second signature." >&2
