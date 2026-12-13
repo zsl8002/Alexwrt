@@ -116,17 +116,19 @@ grep -Fq 'ROOTFS_FIRMWARE_KEY=' scripts/build.sh
 grep -Fq 'FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"' scripts/build.sh
 # shellcheck disable=SC2016 # Match the literal log message in build.sh.
 grep -Fq 'Extracting embedded OpenWrt firmware signature from $image' scripts/build.sh
-# Firmware images are gzip-compressed after fwtool appends the ucert chunk.
-# Audit that verification decompresses first and never feeds .img.gz to fwtool.
-# shellcheck disable=SC2016 # Match literal source text; variables must not expand.
-grep -Fq 'gzip -t -- "$image"' scripts/build.sh
-# shellcheck disable=SC2016 # Match literal source text; variables must not expand.
-grep -Fq 'gzip -dc -- "$image" > "$FIRMWARE_VERIFY_TMP"' scripts/build.sh
+# OpenWrt appends the fwtool trailer to the gzip stream. Verify/extract on
+# the original .img.gz container, then validate the stripped gzip payload.
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand.
-grep -Fq '"$FWTOOL_TOOL" -s "${FIRMWARE_VERIFY_TMP}.ucert" "$FIRMWARE_VERIFY_TMP"' scripts/build.sh
-# shellcheck disable=SC2016 # Match the literal command in build.sh.
-if grep -Fq '"$FWTOOL_TOOL" -s "${image}.ucert" "$image"' scripts/build.sh; then
-  echo "fwtool must verify the decompressed raw image, not the gzip container." >&2
+grep -Fq '"$FWTOOL_TOOL" -s "${FIRMWARE_VERIFY_TMP}.ucert" "$image"' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal shell source; variables must not expand.
+grep -Fq '"$FWTOOL_TOOL" -q -T -s /dev/null "$image" > "$FIRMWARE_VERIFY_TMP"' scripts/build.sh
+grep -Fq 'gzip -t -- "$FIRMWARE_VERIFY_TMP"' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal shell source; variables must not expand.
+grep -Fq '"$UCERT_TOOL" -V -q -m "$FIRMWARE_VERIFY_TMP" -c "${FIRMWARE_VERIFY_TMP}.ucert" -p "$SRC/key-build.pub"' scripts/build.sh
+# Reject the old broken sequence: decompression before fwtool trailer extraction.
+# shellcheck disable=SC2016 # Match literal source text; variables must not expand.
+if grep -Fq 'gzip -dc -- "$image" > "$FIRMWARE_VERIFY_TMP"' scripts/build.sh; then
+  echo "fwtool trailer extraction must happen before gzip decompression." >&2
   exit 3
 fi
 # shellcheck disable=SC2016 # Match the literal command in build.sh.
@@ -134,10 +136,6 @@ if grep -Fq '"$USIGN_TOOL" -S -m "$image"' scripts/build.sh; then
   echo "Post-processing must extract OpenWrt's embedded signature, not append a second signature." >&2
   exit 3
 fi
-# shellcheck disable=SC2016 # Match literal shell source; do not expand variables.
-grep -Fq '"$FWTOOL_TOOL" -q -T -s /dev/null "$FIRMWARE_VERIFY_TMP" |' scripts/build.sh
-# shellcheck disable=SC2016 # Match literal shell source; do not expand variables.
-grep -Fq '"$UCERT_TOOL" -V -q -m - -c "${FIRMWARE_VERIFY_TMP}.ucert" -p "$SRC/key-build.pub"' scripts/build.sh
 # Preserve the extracted certificate beside the compressed artifact for release aliases.
 # shellcheck disable=SC2016 # Match literal source text; variables must not expand.
 grep -Fq 'cp -- "${FIRMWARE_VERIFY_TMP}.ucert" "${image}.ucert"' scripts/build.sh
