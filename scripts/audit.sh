@@ -120,7 +120,10 @@ if grep -Fq '"$USIGN_TOOL" -S -m "$image"' scripts/build.sh; then
   echo "Post-processing must extract OpenWrt's embedded signature, not append a second signature." >&2
   exit 3
 fi
-grep -Fq "\"\$UCERT_TOOL\" -V -m \"\$image\" -c \"\${image}.ucert\" -p \"\$SRC/key-build.pub\"" scripts/build.sh
+# shellcheck disable=SC2016 # Match literal shell source; do not expand variables.
+grep -Fq '"$FWTOOL_TOOL" -q -T -s /dev/null "$image" |' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal shell source; do not expand variables.
+grep -Fq '"$UCERT_TOOL" -V -q -m - -c "${image}.ucert" -p "$SRC/key-build.pub"' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' .github/workflows/publish.yml
 grep -Fq "AlexWrt-Firmware-usign-public-key-\$VERSION.pub" .github/workflows/publish.yml
 grep -Fq 'etc/opkg/keys' patches/0001-base-files-install-usign-key-for-apk-image-verification.patch
