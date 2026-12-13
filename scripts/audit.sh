@@ -122,6 +122,7 @@ grep -Fq 'Extracting embedded OpenWrt firmware signature from $image' scripts/bu
 # it from a working copy, preserving the original firmware image.
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand.
 grep -Fq '"$FWTOOL_TOOL" -t -s "${FIRMWARE_VERIFY_TMP}.ucert" "$FIRMWARE_VERIFY_TMP"' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal source text; variables must not expand.
 grep -Fq 'cp -- "$image" "$FIRMWARE_VERIFY_TMP"' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal source text; variables must not expand.
 grep -Fq 'gzip -t -- "$FIRMWARE_VERIFY_TMP"' scripts/build.sh
