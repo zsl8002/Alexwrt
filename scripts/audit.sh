@@ -27,6 +27,11 @@ grep -Fq "luci.git;\${IMMORTALWRT_BRANCH}" scripts/build.sh
 grep -Fq "IMMORTALWRT_BRANCH=\"openwrt-\$SERIES\"" scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall2.git' scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git' scripts/build.sh
+# Prevent expired rust-lang CI LLVM artifacts from breaking Rust host builds.
+grep -Fq 'RUST_MAKEFILE="feeds/packages/lang/rust/Makefile"' scripts/build.sh
+grep -Fq -- '--set=llvm.download-ci-llvm=true' scripts/build.sh
+grep -Fq -- '--set=llvm.download-ci-llvm=false' scripts/build.sh
+grep -Fq "Rust CI LLVM download must remain disabled" scripts/build.sh
 grep -Fq 'alexwrt-audit-only' .github/workflows/build.yml
 grep -Fq 'alexwrt-x86_64-build-v3' .github/workflows/build.yml
 grep -Fq 'contents: read' .github/workflows/build.yml
