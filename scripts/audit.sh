@@ -91,8 +91,9 @@ for option in \
   }
 done
 
-# The build guarantees signed repository indexes; it does not configure
-# individual APK-file signatures or firmware .ucert signing.
+# The build guarantees signed repository indexes and verifies the
+# firmware signatures embedded by OpenWrt's image pipeline. It does not
+# configure unsupported individual APK-file signing options.
 if grep -Eq '^CONFIG_SIGN_EACH_PACKAGE=|^CONFIG_SIGN_FIRMWARE=' config/x86_64.config; then
   echo "Unsupported signing Kconfig option found for the selected stable source." >&2
   exit 3
@@ -109,10 +110,12 @@ grep -Fq 'FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/' scripts/build.sh
 grep -Fq "git apply --check \"\$FIRMWARE_KEY_PATCH\"" scripts/build.sh
 grep -Fq 'ROOTFS_FIRMWARE_KEY=' scripts/build.sh
 grep -Fq 'FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"' scripts/build.sh
-grep -Fq 'Applying the OpenWrt firmware-signing sequence to $image' scripts/build.sh
-grep -Fq '"$USIGN_TOOL" -S -m "$image" -s "$SRC/key-build" -x "${image}.sig"' scripts/build.sh
-grep -Fq '"$UCERT_TOOL" -A -c "${image}.ucert" -x "${image}.sig"' scripts/build.sh
-grep -Fq '"$FWTOOL_TOOL" -S "${image}.ucert" "$image"' scripts/build.sh
+grep -Fq 'Extracting embedded OpenWrt firmware signature from $image' scripts/build.sh
+grep -Fq '"$FWTOOL_TOOL" -s "${image}.ucert" "$image"' scripts/build.sh
+if grep -Fq '"$USIGN_TOOL" -S -m "$image"' scripts/build.sh; then
+  echo "Post-processing must extract OpenWrt's embedded signature, not append a second signature." >&2
+  exit 3
+fi
 grep -Fq "\"\$UCERT_TOOL\" -V -m \"\$image\" -c \"\${image}.ucert\" -p \"\$SRC/key-build.pub\"" scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' .github/workflows/publish.yml
 grep -Fq "AlexWrt-Firmware-usign-public-key-\$VERSION.pub" .github/workflows/publish.yml
