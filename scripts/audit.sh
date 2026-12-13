@@ -117,12 +117,13 @@ if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
   echo 'BUILDBOT must remain disabled for local APK public-key embedding.' >&2
   exit 3
 fi
+if grep -Fq -- '--usermode' scripts/build.sh; then
+  echo "The selected APK tool does not support --usermode; verification must use the runner-owned root." >&2
+  exit 3
+fi
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand in this audit pattern.
-# shellcheck disable=SC2016 # Match literal source text, not expand shell variables.
-grep -Fq '"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile --usermode' scripts/build.sh
-# shellcheck disable=SC2016 # Match literal source text; the dollar-prefixed names are shell variables in scripts/build.sh.
-if ! awk 'index($0, "\"$APK_TOOL\" --arch x86_64 --root \"$VERIFY_ROOT\" --no-logfile --usermode") {calls++} index($0, "--repositories-file \"$REPOSITORIES_FILE\" update") {updated=1} END {if (calls != 2 || !updated) exit 1}' scripts/build.sh; then
-  echo "Both APK database initialization and repository update must run in usermode." >&2
+if ! awk 'index($0, "\"$APK_TOOL\" --arch x86_64 --root \"$VERIFY_ROOT\" --no-logfile") {calls++} index($0, "--repositories-file \"$REPOSITORIES_FILE\" update") {updated=1} END {if (calls != 2 || !updated) exit 1}' scripts/build.sh; then
+  echo "Both APK database initialization and repository update must use the runner-owned verification root." >&2
   exit 3
 fi
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
