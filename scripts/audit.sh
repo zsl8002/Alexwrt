@@ -130,9 +130,11 @@ if grep -Fq '"$USIGN_TOOL" -S -m "$image"' scripts/build.sh; then
   exit 3
 fi
 # shellcheck disable=SC2016 # Match literal shell source; do not expand variables.
-grep -Fq '"$FWTOOL_TOOL" -q -T -s /dev/null "$image" |' scripts/build.sh
+grep -Fq '"$FWTOOL_TOOL" -q -T -s /dev/null "$FIRMWARE_VERIFY_TMP" |' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal shell source; do not expand variables.
-grep -Fq '"$UCERT_TOOL" -V -q -m - -c "${image}.ucert" -p "$SRC/key-build.pub"' scripts/build.sh
+grep -Fq '"$UCERT_TOOL" -V -q -m - -c "${FIRMWARE_VERIFY_TMP}.ucert" -p "$SRC/key-build.pub"' scripts/build.sh
+# Preserve the extracted certificate beside the compressed artifact for release aliases.
+grep -Fq 'cp -- "${FIRMWARE_VERIFY_TMP}.ucert" "${image}.ucert"' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' .github/workflows/publish.yml
 grep -Fq "AlexWrt-Firmware-usign-public-key-\$VERSION.pub" .github/workflows/publish.yml
 grep -Fq 'etc/opkg/keys' patches/0001-base-files-install-usign-key-for-apk-image-verification.patch
