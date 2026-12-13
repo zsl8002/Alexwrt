@@ -144,6 +144,27 @@ fi
 } > "$ROOT/build-metadata/build-info.txt"
 
 make download -j"$JOBS"
+
+# Initialize the firmware signing keys before any parallel image recipe can run.
+# The upstream image Makefile silently skips signing when key-build is absent;
+# generating keys during base-files compilation can race with early image jobs.
+make tools/install -j"$JOBS"
+USIGN_TOOL="$SRC/staging_dir/host/bin/usign"
+UCERT_TOOL="$SRC/staging_dir/host/bin/ucert"
+test -x "$USIGN_TOOL"
+test -x "$UCERT_TOOL"
+if [ ! -s "$SRC/key-build" ] || [ ! -s "$SRC/key-build.pub" ]; then
+  "$USIGN_TOOL" -G -s "$SRC/key-build" -p "$SRC/key-build.pub" -c "AlexWrt firmware build key"
+fi
+if [ ! -s "$SRC/key-build.ucert" ]; then
+  "$UCERT_TOOL" -I -c "$SRC/key-build.ucert" -p "$SRC/key-build.pub" -s "$SRC/key-build"
+fi
+test -s "$SRC/key-build"
+test -s "$SRC/key-build.pub"
+test -s "$SRC/key-build.ucert"
+"$USIGN_TOOL" -F -p "$SRC/key-build.pub" >/dev/null
+"$UCERT_TOOL" -V -c "$SRC/key-build.ucert" -p "$SRC/key-build.pub"
+
 make -j"$JOBS" V=s
 
 OUT="$SRC/bin/targets/x86/64"
