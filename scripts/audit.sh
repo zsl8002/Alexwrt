@@ -115,7 +115,9 @@ grep -Fq 'FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"' scripts/build.sh
 grep -Fq 'Extracting embedded OpenWrt firmware signature from $image' scripts/build.sh
 # Firmware images are gzip-compressed after fwtool appends the ucert chunk.
 # Audit that verification decompresses first and never feeds .img.gz to fwtool.
+# shellcheck disable=SC2016 # Match literal source text; variables must not expand.
 grep -Fq 'gzip -t -- "$image"' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal source text; variables must not expand.
 grep -Fq 'gzip -dc -- "$image" > "$FIRMWARE_VERIFY_TMP"' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand.
 grep -Fq '"$FWTOOL_TOOL" -s "${FIRMWARE_VERIFY_TMP}.ucert" "$FIRMWARE_VERIFY_TMP"' scripts/build.sh
@@ -134,6 +136,7 @@ grep -Fq '"$FWTOOL_TOOL" -q -T -s /dev/null "$FIRMWARE_VERIFY_TMP" |' scripts/bu
 # shellcheck disable=SC2016 # Match literal shell source; do not expand variables.
 grep -Fq '"$UCERT_TOOL" -V -q -m - -c "${FIRMWARE_VERIFY_TMP}.ucert" -p "$SRC/key-build.pub"' scripts/build.sh
 # Preserve the extracted certificate beside the compressed artifact for release aliases.
+# shellcheck disable=SC2016 # Match literal source text; variables must not expand.
 grep -Fq 'cp -- "${FIRMWARE_VERIFY_TMP}.ucert" "${image}.ucert"' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' .github/workflows/publish.yml
 grep -Fq "AlexWrt-Firmware-usign-public-key-\$VERSION.pub" .github/workflows/publish.yml
