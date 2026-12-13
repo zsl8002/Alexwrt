@@ -123,14 +123,10 @@ if grep -Fq -- '--usermode' scripts/build.sh; then
 fi
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand in this audit pattern.
 if ! awk 'index($0, "sudo \"\$APK_TOOL\" --arch x86_64 --root \"\$VERIFY_ROOT\" --no-logfile") {calls++} index($0, "--repositories-file \"\$REPOSITORIES_FILE\" update") {updated=1} END {if (calls != 2 || !updated) exit 1}' scripts/build.sh; then
-  echo "Both APK database initialization and repository update must use the runner-owned verification root." >&2
+  echo "Both APK database initialization and repository update must use the isolated verification root." >&2
   exit 3
 fi
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
-if grep -Fq "sudo \"\$APK_TOOL\"" scripts/build.sh; then
-  echo "APK verification must not create root-owned files." >&2
-  exit 3
-fi
 grep -Fq "install -m 0644 \"\$SRC/public-key.pem\" \"\$VERIFY_ROOT/etc/apk/keys/public-key.pem\"" scripts/build.sh
 grep -Fq "printf 'ndx file://%s/packages.adb\\n' \"\$repository_dir\"" scripts/build.sh
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
