@@ -194,8 +194,8 @@ fi
 # without a package constraint can return success without persisting an installed
 # database. An empty virtual package forces a real, network-free DB commit.
 # Run as the workflow user (not sudo) to keep the verification tree uploadable.
-"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile --usermode \
-  add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification
+"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
+  add --initdb --no-network --no-scripts --usermode --virtual alexwrt-apk-index-verification
 test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
   echo "APK virtual-package initialization did not create an installed database." >&2
   exit 22
@@ -206,7 +206,7 @@ test -s "$VERIFY_ROOT/etc/apk/keys/public-key.pem" || {
 }
 # apk update validates every local APK v3 index against the installed trust key.
 # Package files are not individually signed; their checksums are covered by the signed index.
-"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile --usermode \
+"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
   --repositories-file "$REPOSITORIES_FILE" update
 
 {
