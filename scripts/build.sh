@@ -163,7 +163,8 @@ fi
 VERIFY_ROOT="$ROOT/build-metadata/apk-verify-root"
 REPOSITORIES_FILE="$ROOT/build-metadata/apk-repositories.txt"
 cleanup_apk_verification() {
-  rm -rf -- "$VERIFY_ROOT"
+  # APK database/index operations run as root; remove their root-owned tree safely.
+  sudo rm -rf -- "$VERIFY_ROOT"
   rm -f -- "$REPOSITORIES_FILE"
 }
 # The verification root is created by sudo-owned APK database operations.
@@ -193,8 +194,9 @@ fi
 # apk-tools 3.0.5 creates the database during a transaction. --initdb
 # without a package constraint can return success without persisting an installed
 # database. An empty virtual package forces a real, network-free DB commit.
-# Run as the workflow user (not sudo) to keep the verification tree uploadable.
-"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
+# apk-tools 3.0.5 rejects --usermode and requires root for --initdb.
+# Use sudo for both operations; the EXIT trap removes the resulting root-owned tree.
+sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
   add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification
 test -s "$VERIFY_ROOT/lib/apk/db/installed" || {
   echo "APK virtual-package initialization did not create an installed database." >&2
@@ -206,7 +208,7 @@ test -s "$VERIFY_ROOT/etc/apk/keys/public-key.pem" || {
 }
 # apk update validates every local APK v3 index against the installed trust key.
 # Package files are not individually signed; their checksums are covered by the signed index.
-"$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
+sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
   --repositories-file "$REPOSITORIES_FILE" update
 
 {
