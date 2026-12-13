@@ -244,7 +244,9 @@ for image in "${images[@]}"; do
     echo "Missing embedded firmware ucert signature: $image" >&2
     exit 24
   }
-  "$UCERT_TOOL" -V -m "$image" -c "${image}.ucert" -p "$SRC/key-build.pub"
+  # Strip the appended fwtool signature chunk before ucert verifies the signed payload.
+  "$FWTOOL_TOOL" -q -T -s /dev/null "$image" |
+    "$UCERT_TOOL" -V -q -m - -c "${image}.ucert" -p "$SRC/key-build.pub"
 done
 {
   printf 'FIRMWARE_UCERT_SIGNATURES=verified (%s images)\n' "${#images[@]}"
