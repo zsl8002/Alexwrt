@@ -117,8 +117,8 @@ grep -Fq '"$UCERT_TOOL" -V -c "$SRC/key-build.ucert" -p "$SRC/key-build.pub"' sc
 if ! awk '
   /make download -j"\$JOBS"/ {download=NR}
   /make tools\/install -j"\$JOBS"/ {tools=NR}
-  /usign" -G -s "\$SRC\/key-build"/ {key=NR}
-  /ucert" -I -c "\$SRC\/key-build.ucert"/ {cert=NR}
+  /"\$USIGN_TOOL" -G -s "\$SRC\/key-build"/ {key=NR}
+  /"\$UCERT_TOOL" -I -c "\$SRC\/key-build.ucert"/ {cert=NR}
   /make -j"\$JOBS" V=s/ {build=NR}
   END {if (!(download && tools > download && key > tools && cert > key && build > cert)) exit 1}
 ' scripts/build.sh; then
