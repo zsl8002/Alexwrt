@@ -75,7 +75,8 @@ jobs:
           grep -Fqx "APK_PACKAGE_FILE_SIGNATURES=not-individually-signed" build-info.txt
           grep -Fqx "APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums" build-info.txt
           grep -Eq '^APK_REPOSITORY_INDEX_SIGNATURES=verified \([0-9]+ indexes\)$' build-info.txt
-          grep -Eq '^FIRMWARE_UCERT_SIGNATURES=verified \([0-9]+ images\)$' build-info.txt
+          grep -Fqx 'FIRMWARE_UCERT_SIGNATURES=verified (2 squashfs BIOS/UEFI images)' build-info.txt
+          grep -Fqx 'FIRMWARE_UCERT_UNSIGNED_IMAGES=2 (ext4 BIOS/UEFI; upstream x86 pipeline does not embed ucert)' build-info.txt
           grep -Eq '^FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/[0-9a-f]+$' build-info.txt
           grep -Fqx "FIRMWARE_ASSET_NAMING=version-prefixed-release-assets" build-info.txt
 
@@ -121,8 +122,9 @@ jobs:
           Included: LuCI zh-cn, Argon, TTYD, PassWall2.
           Optional: PassWall package with its same-build APK repository bundle (signed indexes).
 
-          Firmware ucert signatures are verified during the build; the matching usign public key
-          is installed under /etc/opkg/keys and included in this release.
+          The squashfs BIOS/UEFI firmware ucert signatures are verified during the build; the matching
+          usign public key is installed under /etc/opkg/keys and included in this release.
+          The upstream x86 ext4 BIOS/UEFI images do not carry embedded ucert signatures.
           Verify all downloaded files with SHA256SUMS.
 
           QCOW2 images are intended for new PVE virtual disks. Confirm BIOS/UEFI mode and disk

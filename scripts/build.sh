@@ -235,11 +235,15 @@ efi_images=("$OUT"/*-combined-efi.img.gz)
 (("${#efi_images[@]}" > 0)) || { echo "No UEFI combined image was generated" >&2; exit 24; }
 images=("${bios_images[@]}" "${efi_images[@]}")
 
-# OpenWrt's x86 image target embeds the ucert signature in each image,
-# but copies only the image (not the temporary .ucert file) into bin/targets.
-# Extract the already-embedded certificate instead of signing the image again.
-# Re-signing here would append a second signature and would not repair provenance.
-for image in "${images[@]}"; do
+# The upstream x86 image pipeline embeds ucert on the squashfs BIOS/UEFI
+# combined images. The ext4 combined images are intentionally unsigned upstream.
+# Verify every image that is expected to carry the upstream signature.
+signed_images=("$OUT"/*-squashfs-combined.img.gz "$OUT"/*-squashfs-combined-efi.img.gz)
+(( "${#signed_images[@]}" == 2 )) || {
+  echo "Expected exactly two signed squashfs BIOS/UEFI images; found ${#signed_images[@]}" >&2
+  exit 24
+}
+for image in "${signed_images[@]}"; do
   # The published x86 images are gzip-compressed after fwtool appends the
   # signature. fwtool operates on the uncompressed image, not the .img.gz
   # container; decompress to a temporary file before extracting/verifying.
@@ -261,7 +265,8 @@ for image in "${images[@]}"; do
   FIRMWARE_VERIFY_TMP=""
 done
 {
-  printf 'FIRMWARE_UCERT_SIGNATURES=verified (%s images)\n' "${#images[@]}"
+  printf 'FIRMWARE_UCERT_SIGNATURES=verified (%s squashfs BIOS/UEFI images)\n' "${#signed_images[@]}"
+  printf 'FIRMWARE_UCERT_UNSIGNED_IMAGES=2 (ext4 BIOS/UEFI; upstream x86 pipeline does not embed ucert)\n'
   printf 'FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/%s\n' "$FIRMWARE_KEY_FINGERPRINT"
 } >> "$ROOT/build-metadata/build-info.txt"
 

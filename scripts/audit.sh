@@ -52,6 +52,9 @@ grep -Fq "! -name 'openwrt-x86-64-generic-*.img.gz'" scripts/build.sh
 grep -Fq "find \"\$OUT\" -mindepth 1 -maxdepth 1 -type f" scripts/build.sh
 grep -Fq "bios_images=(\"\$OUT\"/*-combined.img.gz)" scripts/build.sh
 grep -Fq "efi_images=(\"\$OUT\"/*-combined-efi.img.gz)" scripts/build.sh
+grep -Fq 'signed_images=("$OUT"/*-squashfs-combined.img.gz "$OUT"/*-squashfs-combined-efi.img.gz)' scripts/build.sh
+grep -Fq 'for image in "${signed_images[@]}"; do' scripts/build.sh
+grep -Fq 'FIRMWARE_UCERT_UNSIGNED_IMAGES=2 (ext4 BIOS/UEFI; upstream x86 pipeline does not embed ucert)' scripts/build.sh
 grep -Fq "*-combined-efi.qcow2" .github/workflows/publish.yml
 
 # Required x86_64, LuCI, language, Argon, TTYD and PassWall2 feature selection.
