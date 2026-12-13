@@ -132,7 +132,7 @@ grep -Fq "printf 'ndx file://%s/packages.adb\\n' \"\$repository_dir\"" scripts/b
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
 grep -Fq "test -s \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
 grep -Fq 'trap cleanup_apk_verification EXIT' scripts/build.sh
-grep -Fq 'sudo rm -rf -- "$VERIFY_ROOT"' scripts/build.sh
+grep -Fq "sudo rm -rf -- \"\$VERIFY_ROOT\"" scripts/build.sh
 grep -Fq -- "--repositories-file \"\$REPOSITORIES_FILE\" update" scripts/build.sh
 if grep -Fq 'ROOTFS_APK_DB=' scripts/build.sh; then
   echo "Synthetic APK verification must initialize its own database, not copy a target database." >&2
