@@ -109,9 +109,13 @@ grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_TRUST_KEY_INSTALLED=/etc/opkg/keys/' scripts/build.sh
 grep -Fq "git apply --check \"\$FIRMWARE_KEY_PATCH\"" scripts/build.sh
 grep -Fq 'ROOTFS_FIRMWARE_KEY=' scripts/build.sh
+# shellcheck disable=SC2016 # These patterns intentionally match literal source text.
 grep -Fq 'FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"' scripts/build.sh
+# shellcheck disable=SC2016 # Match the literal log message in build.sh.
 grep -Fq 'Extracting embedded OpenWrt firmware signature from $image' scripts/build.sh
+# shellcheck disable=SC2016 # Match the literal command in build.sh.
 grep -Fq '"$FWTOOL_TOOL" -s "${image}.ucert" "$image"' scripts/build.sh
+# shellcheck disable=SC2016 # Match the literal command in build.sh.
 if grep -Fq '"$USIGN_TOOL" -S -m "$image"' scripts/build.sh; then
   echo "Post-processing must extract OpenWrt's embedded signature, not append a second signature." >&2
   exit 3
