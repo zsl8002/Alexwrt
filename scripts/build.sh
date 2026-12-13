@@ -244,22 +244,21 @@ signed_images=("$OUT"/*-squashfs-combined.img.gz "$OUT"/*-squashfs-combined-efi.
   exit 24
 }
 for image in "${signed_images[@]}"; do
-  # The published x86 images are gzip-compressed after fwtool appends the
-  # signature. fwtool operates on the uncompressed image, not the .img.gz
-  # container; decompress to a temporary file before extracting/verifying.
+  # OpenWrt's x86 image pipeline appends the fwtool trailer to the completed
+  # gzip stream. Extract and strip that trailer from the .img.gz container;
+  # decompressing first would discard the trailer and make extraction fail.
   echo "Extracting embedded OpenWrt firmware signature from $image"
-  gzip -t -- "$image"
-  FIRMWARE_VERIFY_TMP="$(mktemp "$ROOT/build-metadata/firmware-raw.XXXXXX")"
-  gzip -dc -- "$image" > "$FIRMWARE_VERIFY_TMP"
-  "$FWTOOL_TOOL" -s "${FIRMWARE_VERIFY_TMP}.ucert" "$FIRMWARE_VERIFY_TMP"
+  FIRMWARE_VERIFY_TMP="$(mktemp "$ROOT/build-metadata/firmware-payload.XXXXXX")"
+  "$FWTOOL_TOOL" -s "${FIRMWARE_VERIFY_TMP}.ucert" "$image"
   test -s "${FIRMWARE_VERIFY_TMP}.ucert" || {
     echo "Missing embedded firmware ucert signature: $image" >&2
     exit 24
   }
-  # Strip the appended fwtool signature chunk from the raw image before
-  # ucert verifies the original signed payload against the build public key.
-  "$FWTOOL_TOOL" -q -T -s /dev/null "$FIRMWARE_VERIFY_TMP" |
-    "$UCERT_TOOL" -V -q -m - -c "${FIRMWARE_VERIFY_TMP}.ucert" -p "$SRC/key-build.pub"
+  "$FWTOOL_TOOL" -q -T -s /dev/null "$image" > "$FIRMWARE_VERIFY_TMP"
+  gzip -t -- "$FIRMWARE_VERIFY_TMP"
+  # ucert must verify exactly the compressed firmware payload that OpenWrt
+  # signed before fwtool appended the certificate trailer.
+  "$UCERT_TOOL" -V -q -m "$FIRMWARE_VERIFY_TMP" -c "${FIRMWARE_VERIFY_TMP}.ucert" -p "$SRC/key-build.pub"
   cp -- "${FIRMWARE_VERIFY_TMP}.ucert" "${image}.ucert"
   rm -f -- "$FIRMWARE_VERIFY_TMP" "${FIRMWARE_VERIFY_TMP}.ucert"
   FIRMWARE_VERIFY_TMP=""
