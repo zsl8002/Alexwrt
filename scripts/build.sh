@@ -133,8 +133,12 @@ test -d "$OUT"
 # Verify that the firmware signing key is trusted by sysupgrade in APK images.
 USIGN_TOOL="$SRC/staging_dir/host/bin/usign"
 UCERT_TOOL="$SRC/staging_dir/host/bin/ucert"
+FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"
 test -x "$USIGN_TOOL"
 test -x "$UCERT_TOOL"
+test -x "$FWTOOL_TOOL"
+test -s "$SRC/key-build"
+test -s "$SRC/key-build.ucert"
 test -s "$SRC/key-build.pub"
 FIRMWARE_KEY_FINGERPRINT="$("$USIGN_TOOL" -F -p "$SRC/key-build.pub")"
 test -n "$FIRMWARE_KEY_FINGERPRINT"
@@ -227,10 +231,21 @@ efi_images=("$OUT"/*-combined-efi.img.gz)
 (("${#efi_images[@]}" > 0)) || { echo "No UEFI combined image was generated" >&2; exit 24; }
 images=("${bios_images[@]}" "${efi_images[@]}")
 
-# Require and cryptographically verify the ucert signature for every boot image.
+# OpenWrt's x86 image pipeline may leave the BIOS combined image unsigned
+# while signing the EFI variant. Sign any missing image with the exact same
+# usign/ucert/fwtool sequence used by OpenWrt's append-metadata build rule.
+# Never downgrade this to a presence-only check: every published boot image
+# must carry a cryptographically valid firmware signature.
 for image in "${images[@]}"; do
+  if [ ! -s "${image}.ucert" ]; then
+    echo "Applying the OpenWrt firmware-signing sequence to $image"
+    cp -- "$SRC/key-build.ucert" "${image}.ucert"
+    "$USIGN_TOOL" -S -m "$image" -s "$SRC/key-build" -x "${image}.sig"
+    "$UCERT_TOOL" -A -c "${image}.ucert" -x "${image}.sig"
+    "$FWTOOL_TOOL" -S "${image}.ucert" "$image"
+  fi
   test -s "${image}.ucert" || {
-    echo "Missing firmware ucert sidecar for $image" >&2
+    echo "Missing firmware ucert sidecar after signing: $image" >&2
     exit 24
   }
   "$UCERT_TOOL" -V -m "$image" -c "${image}.ucert" -p "$SRC/key-build.pub"
