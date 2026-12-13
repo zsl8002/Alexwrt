@@ -249,12 +249,14 @@ for image in "${signed_images[@]}"; do
   # decompressing first would discard the trailer and make extraction fail.
   echo "Extracting embedded OpenWrt firmware signature from $image"
   FIRMWARE_VERIFY_TMP="$(mktemp "$ROOT/build-metadata/firmware-payload.XXXXXX")"
-  "$FWTOOL_TOOL" -s "${FIRMWARE_VERIFY_TMP}.ucert" "$image"
+  # fwtool's documented extraction mode supports -t to strip the trailer
+  # from a writable image. Work on a copy so the original build artifact stays intact.
+  cp -- "$image" "$FIRMWARE_VERIFY_TMP"
+  "$FWTOOL_TOOL" -t -s "${FIRMWARE_VERIFY_TMP}.ucert" "$FIRMWARE_VERIFY_TMP"
   test -s "${FIRMWARE_VERIFY_TMP}.ucert" || {
     echo "Missing embedded firmware ucert signature: $image" >&2
     exit 24
   }
-  "$FWTOOL_TOOL" -q -T -s /dev/null "$image" > "$FIRMWARE_VERIFY_TMP"
   gzip -t -- "$FIRMWARE_VERIFY_TMP"
   # ucert must verify exactly the compressed firmware payload that OpenWrt
   # signed before fwtool appended the certificate trailer.
