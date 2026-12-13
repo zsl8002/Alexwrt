@@ -194,7 +194,7 @@ fi
 # apk-tools 3.0.5 creates the database during a transaction. --initdb
 # without a package constraint can return success without persisting an installed
 # database. An empty virtual package forces a real, network-free DB commit.
-# apk-tools 3.0.5 rejects --usermode and requires root for --initdb.
+# apk-tools 3.0.5 has no non-root database mode and requires root for --initdb.
 # Use sudo for both operations; the EXIT trap removes the resulting root-owned tree.
 sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
   add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification
