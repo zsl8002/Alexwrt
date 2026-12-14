@@ -204,7 +204,7 @@ if ! awk 'index($0, "add --initdb --no-network --no-scripts --virtual alexwrt-ap
 fi
 grep -Fq "files_tmp=\"\$ROOT/build-metadata/release-FILES.txt.tmp\"" scripts/build.sh
 grep -Fq "sums_tmp=\"\$ROOT/build-metadata/release-SHA256SUMS.tmp\"" scripts/build.sh
-grep -Fq 'find . -maxdepth 1 -type f ! -name SHA256SUMS -print0' scripts/build.sh
+grep -Fq 'find . -maxdepth 1 -type f ! -iname SHA256SUMS -print0' scripts/build.sh
 grep -Fq "printf 'FILES.txt" scripts/build.sh
 grep -Fq 'find . -maxdepth 1 -type f ! -name FILES.txt -printf' scripts/build.sh
 grep -Fq 'grep -Fqx "FILES.txt" FILES.txt' .github/workflows/publish.yml
