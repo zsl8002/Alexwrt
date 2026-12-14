@@ -8,6 +8,7 @@ ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
 mkdir -p "$ROOT/build-metadata"
 exec > >(tee -a "$ROOT/build-metadata/build.log") 2>&1
 
+# shellcheck disable=SC2317 # Called indirectly by the ERR trap.
 on_error() {
   local status=$?
   printf 'ERROR: scripts/build.sh failed at line %s: %s (exit %s)\n' \
