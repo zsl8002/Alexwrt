@@ -116,7 +116,7 @@ grep -Fq 'make package/system/usign/host/compile -j2 V=s' scripts/build.sh
 grep -Fq 'make package/system/ucert/host/compile -j2 V=s' scripts/build.sh
 grep -Fq "test -x \"\$SRC/staging_dir/host/bin/usign\"" scripts/build.sh
 grep -Fq "test -x \"\$SRC/staging_dir/host/bin/ucert\"" scripts/build.sh
-grep -Fq 'export PATH="$SRC/staging_dir/host/bin:$PATH"' scripts/build.sh
+grep -Fq "export PATH=\"\$SRC/staging_dir/host/bin:\$PATH\"" scripts/build.sh
 grep -Fq 'make package/feeds/packages/smartdns/download -j1 V=s' scripts/build.sh
 grep -Fq 'smartdns_download_ok' scripts/build.sh
 # shellcheck disable=SC2016 # Match the literal shell source; do not expand JOBS here.
