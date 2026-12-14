@@ -401,7 +401,7 @@ mkdir -p "$ROOT/build-metadata/firmware"
 find "$OUT" -mindepth 1 -maxdepth 1 -type f \
   ! -name 'openwrt-x86-64-generic-*.img.gz' \
   ! -name 'openwrt-x86-64-generic-*.img.gz.ucert' \
-  ! -name 'sha256sums' \
+  ! -iname 'sha256sums' \
   -exec cp -a -t "$ROOT/build-metadata/firmware" -- {} +
 cp "$ROOT/build-metadata/build-info.txt" "$ROOT/build-metadata/firmware/"
 (
@@ -433,8 +433,13 @@ cp "$ROOT/build-metadata/build.log" "$ROOT/build-metadata/release/"
     printf 'FILES.txt\n'
   } | sort > "$files_tmp"
   mv "$files_tmp" FILES.txt
-  find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > "$sums_tmp"
+  find . -maxdepth 1 -type f ! -iname SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > "$sums_tmp"
   mv "$sums_tmp" SHA256SUMS
+  # GitHub release assets and Actions artifacts are case-insensitive; publish one checksum manifest only.
+  if find . -maxdepth 1 -type f -iname sha256sums ! -name SHA256SUMS | grep -q .; then
+    echo 'Duplicate case-insensitive SHA256SUMS manifest detected in release staging.' >&2
+    exit 26
+  fi
   sha256sum --check SHA256SUMS
 )
 
