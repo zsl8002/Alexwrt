@@ -34,6 +34,7 @@ grep -Fq -- '--set=llvm.download-ci-llvm=false' scripts/build.sh
 grep -Fq "Rust CI LLVM download must remain disabled" scripts/build.sh
 grep -Fq 'alexwrt-audit-only' .github/workflows/build.yml
 grep -Fq 'alexwrt-x86_64-build-v3' .github/workflows/build.yml
+grep -Fq 'cancel-in-progress: false' .github/workflows/build.yml
 grep -Fq 'contents: read' .github/workflows/build.yml
 grep -Fq 'contents: write' .github/workflows/build.yml
 grep -Fq 'actions: read' .github/workflows/publish.yml
