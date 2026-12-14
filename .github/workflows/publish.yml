@@ -103,7 +103,7 @@ jobs:
           fi
 
           {
-            find . -maxdepth 1 -type f ! -name FILES.txt ! -name SHA256SUMS -printf '%f\n'
+            find . -maxdepth 1 -type f ! -name FILES.txt ! -iname SHA256SUMS -printf '%f\n'
             printf 'FILES.txt\n'
           } | sort > "$RUNNER_TEMP/FILES.expected"
           diff -u "$RUNNER_TEMP/FILES.expected" FILES.txt
@@ -116,7 +116,7 @@ jobs:
 
           files=()
           for file in *; do
-            [ "$file" = "sha256sums" ] && continue
+            [[ "${file,,}" == "sha256sums" ]] && continue
             files+=("$file")
           done
           if [ "${#files[@]}" -eq 0 ]; then
