@@ -149,6 +149,8 @@ grep -Fq 'FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"' scripts/build.sh
 grep -Fq '"$FWTOOL_TOOL" -q -s "$signature_file" "$image"' scripts/build.sh
 # shellcheck disable=SC2016 # This grep intentionally matches literal source text.
 grep -Fq '"$FWTOOL_TOOL" -q -T -s /dev/null "$image" |' scripts/build.sh
+# QCOW2 conversion must strip fwtool metadata before gzip decompression.
+grep -Fq '"$FWTOOL_TOOL" -q -T -s /dev/null "$image" | gzip -dc > "$tmp_img"' scripts/build.sh
 # shellcheck disable=SC2016 # This grep intentionally matches literal source text.
 grep -Fq '"$UCERT_TOOL" -V -m - -c "$signature_file" -p "$SRC/key-build.pub"' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' .github/workflows/publish.yml
