@@ -112,7 +112,10 @@ grep -Fq 'APK_REPOSITORY_INDEX_SIGNATURES=verified' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' scripts/build.sh
 # shellcheck disable=SC2016 # This grep intentionally matches literal source text.
 grep -Fq 'make tools/install -j2 V=s' scripts/build.sh
+grep -Fq 'make package/system/usign/host/compile -j2 V=s' scripts/build.sh
 grep -Fq 'make package/system/ucert/host/compile -j2 V=s' scripts/build.sh
+grep -Fq 'test -x "$SRC/staging_dir/host/bin/usign"' scripts/build.sh
+grep -Fq 'test -x "$SRC/staging_dir/host/bin/ucert"' scripts/build.sh
 grep -Fq 'make package/feeds/packages/smartdns/download -j1 V=s' scripts/build.sh
 grep -Fq 'smartdns_download_ok' scripts/build.sh
 # shellcheck disable=SC2016 # Match the literal shell source; do not expand JOBS here.
@@ -126,11 +129,12 @@ grep -Fq '"$UCERT_TOOL" -V -c "$SRC/key-build.ucert" -p "$SRC/key-build.pub"' sc
 if ! awk '
   /make download -j"\$JOBS"/ {download=NR}
   /make tools\/install -j2 V=s/ {tools=NR}
+  /make package\/system\/usign\/host\/compile -j2 V=s/ {usign=NR}
   /make package\/system\/ucert\/host\/compile -j2 V=s/ {ucert=NR}
   /"\$USIGN_TOOL" -G -s "\$SRC\/key-build"/ {key=NR}
   /"\$UCERT_TOOL" -I -c "\$SRC\/key-build.ucert"/ {cert=NR}
   /make -j"\$JOBS" V=s/ {build=NR}
-  END {if (!(download && tools > download && ucert > tools && key > ucert && cert > key && build > cert)) exit 1}
+  END {if (!(download && tools > download && usign > tools && ucert > usign && key > ucert && cert > key && build > cert)) exit 1}
 ' scripts/build.sh; then
   echo "Firmware signing keys and certificate must be initialized before parallel image compilation." >&2
   exit 3
