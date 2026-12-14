@@ -114,6 +114,7 @@ grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' scripts/build.sh
 grep -Fq 'make tools/install -j2 V=s' scripts/build.sh
 grep -Fq 'make package/feeds/packages/smartdns/download -j1 V=s' scripts/build.sh
 grep -Fq 'smartdns_download_ok' scripts/build.sh
+# shellcheck disable=SC2016 # Match the literal shell source; do not expand JOBS here.
 grep -Fq 'make download -j"$JOBS" V=s' scripts/build.sh
 # shellcheck disable=SC2016 # This grep intentionally matches literal source text.
 grep -Fq '"$USIGN_TOOL" -G -s "$SRC/key-build" -p "$SRC/key-build.pub"' scripts/build.sh
