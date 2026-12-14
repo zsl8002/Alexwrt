@@ -312,7 +312,8 @@ for image in "${images[@]}"; do
     echo "Embedded firmware ucert signature could not be extracted from $image" >&2
     exit 24
   }
-  "$FWTOOL_TOOL" -q -i /dev/null -t "$unsigned_image"
+  # The firmware signature covers the gzip payload plus its metadata trailer.
+  # Strip only the outer signature here; keep metadata in the signed message.
   "$UCERT_TOOL" -V -m - -c "$signature_file" -p "$SRC/key-build.pub" < "$unsigned_image"
   rm -f -- "$unsigned_image"
 done
