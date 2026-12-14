@@ -39,6 +39,12 @@ jobs:
           echo "name=$artifact_name" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      - name: Checkout source commit for GitHub CLI context
+        if: steps.artifact.outputs.found == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
       - name: Download build artifact
         if: steps.artifact.outputs.found == 'true'
         uses: actions/download-artifact@v7
@@ -108,7 +114,11 @@ jobs:
             exit 0
           fi
 
-          files=(*)
+          files=()
+          for file in *; do
+            [ "$file" = "sha256sums" ] && continue
+            files+=("$file")
+          done
           if [ "${#files[@]}" -eq 0 ]; then
             echo "Release artifact directory is empty." >&2
             exit 1
@@ -129,4 +139,4 @@ jobs:
           layout before upgrading an existing installation.
           EOF
 
-          gh release create "$release_tag" "${files[@]}" --target "$SOURCE_SHA" --title "AlexWrt OpenWrt $VERSION — x86_64" --notes-file release-notes.md
+          gh release create "$release_tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --title "AlexWrt OpenWrt $VERSION — x86_64" --notes-file release-notes.md
