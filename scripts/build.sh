@@ -8,6 +8,15 @@ ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
 mkdir -p "$ROOT/build-metadata"
 exec > >(tee -a "$ROOT/build-metadata/build.log") 2>&1
 
+# Preserve the exact failing command and source line in both Actions logs and build.log.
+on_error() {
+  local status=$?
+  printf 'ERROR: scripts/build.sh failed at line %s (exit %s): %s\n' \
+    "${BASH_LINENO[0]:-unknown}" "$status" "$BASH_COMMAND" >&2
+  exit "$status"
+}
+trap on_error ERR
+
 SRC="$ROOT/openwrt"
 JOBS="${BUILD_JOBS:-$(nproc)}"
 SERIES="${OPENWRT_VERSION%.*}"
@@ -344,8 +353,22 @@ for image in "${images[@]}"; do
   # type per invocation; removing the signature alone leaves metadata bytes
   # after the gzip stream and makes gzip return exit code 2.
   cp -- "$image" "$tmp_fw"
-  "$FWTOOL_TOOL" -q -s /dev/null -t "$tmp_fw"
-  "$FWTOOL_TOOL" -q -i /dev/null -t "$tmp_fw"
+  # The x86 generic image normally has a signature trailer but no metadata
+  # trailer. Remove the signature first; metadata is optional in OpenWrt's
+  # upstream image pipeline, so tolerate only the explicit "Data not found"
+  # result and fail on CRC, size, I/O, or other fwtool errors.
+  "$FWTOOL_TOOL" -s /dev/null -t "$tmp_fw"
+  if ! metadata_result="$("$FWTOOL_TOOL" -i /dev/null -t "$tmp_fw" 2>&1)"; then
+    case "$metadata_result" in
+      *"Data not found"*)
+        echo "No optional fwtool metadata trailer in $image; continuing."
+        ;;
+      *)
+        printf 'Failed to strip fwtool metadata from %s: %s\n' "$image" "$metadata_result" >&2
+        exit 26
+        ;;
+    esac
+  fi
   gzip -dc "$tmp_fw" > "$tmp_img"
   rm -f -- "$tmp_fw"
   test -s "$tmp_img"

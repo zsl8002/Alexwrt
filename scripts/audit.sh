@@ -155,7 +155,10 @@ grep -Fq '"$UCERT_TOOL" -V -m - -c "$signature_file" -p "$SRC/key-build.pub" < "
 # shellcheck disable=SC2016 # Match literal source text without expanding build variables.
 grep -Fq '"$FWTOOL_TOOL" -q -s /dev/null -t "$tmp_fw"' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal source text without expanding build variables.
-grep -Fq '"$FWTOOL_TOOL" -q -i /dev/null -t "$tmp_fw"' scripts/build.sh
+grep -Fq 'metadata_result="$("$FWTOOL_TOOL" -i /dev/null -t "$tmp_fw" 2>&1)"' scripts/build.sh
+grep -Fq 'Data not found' scripts/build.sh
+grep -Fq 'Failed to strip fwtool metadata' scripts/build.sh
+grep -Fq 'trap on_error ERR' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal source text without expanding build variables.
 grep -Fq 'gzip -dc "$tmp_fw" > "$tmp_img"' scripts/build.sh
 # shellcheck disable=SC2016 # This grep intentionally matches literal source text.
