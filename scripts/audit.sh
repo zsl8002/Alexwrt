@@ -164,6 +164,7 @@ grep -Fq 'metadata_result="$("$FWTOOL_TOOL" -i /dev/null -t "$tmp_fw" 2>&1)"' sc
 grep -Fq 'Data not found' scripts/build.sh
 grep -Fq 'Failed to strip fwtool metadata' scripts/build.sh
 grep -Fq 'trap on_error ERR' scripts/build.sh
+test "$(grep -c '^on_error()' scripts/build.sh)" -eq 1
 # shellcheck disable=SC2016 # Match literal source text without expanding build variables.
 grep -Fq 'gzip -dc "$tmp_fw" > "$tmp_img"' scripts/build.sh
 # shellcheck disable=SC2016 # This grep intentionally matches literal source text.
