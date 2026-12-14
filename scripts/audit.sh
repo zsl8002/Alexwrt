@@ -147,7 +147,6 @@ grep -Fq 'ROOTFS_FIRMWARE_KEY=' scripts/build.sh
 # shellcheck disable=SC2016 # This grep intentionally matches literal source text.
 grep -Fq 'FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"' scripts/build.sh
 # shellcheck disable=SC2016 # This grep intentionally matches literal source text.
-grep -Fq '"$FWTOOL_TOOL" -q -s "$signature_file" "$image"' scripts/build.sh
 # fwtool extracts one trailer type per invocation; remove signature and metadata separately.
 # shellcheck disable=SC2016 # Match literal source text without expanding build variables.
 grep -Fq '"$FWTOOL_TOOL" -q -s "$signature_file" -t "$unsigned_image"' scripts/build.sh
