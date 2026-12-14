@@ -4,6 +4,9 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+PS4='+ audit.sh:${LINENO}: '
+set -x
+
 required_files=(
   README.md
   .yamllint
