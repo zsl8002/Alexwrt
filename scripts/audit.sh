@@ -148,11 +148,17 @@ grep -Fq 'FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"' scripts/build.sh
 # shellcheck disable=SC2016 # This grep intentionally matches literal source text.
 grep -Fq '"$FWTOOL_TOOL" -q -s "$signature_file" "$image"' scripts/build.sh
 # fwtool extracts one trailer type per invocation; remove signature and metadata separately.
+# shellcheck disable=SC2016 # Match literal source text without expanding build variables.
 grep -Fq '"$FWTOOL_TOOL" -q -s "$signature_file" -t "$unsigned_image"' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal source text without expanding build variables.
 grep -Fq '"$FWTOOL_TOOL" -q -i /dev/null -t "$unsigned_image"' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal source text without expanding build variables.
 grep -Fq '"$UCERT_TOOL" -V -m - -c "$signature_file" -p "$SRC/key-build.pub" < "$unsigned_image"' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal source text without expanding build variables.
 grep -Fq '"$FWTOOL_TOOL" -q -s /dev/null -t "$tmp_fw"' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal source text without expanding build variables.
 grep -Fq '"$FWTOOL_TOOL" -q -i /dev/null -t "$tmp_fw"' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal source text without expanding build variables.
 grep -Fq 'gzip -dc "$tmp_fw" > "$tmp_img"' scripts/build.sh
 # shellcheck disable=SC2016 # This grep intentionally matches literal source text.
 grep -Fq '"$UCERT_TOOL" -V -m - -c "$signature_file" -p "$SRC/key-build.pub"' scripts/build.sh
