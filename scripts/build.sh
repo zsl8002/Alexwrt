@@ -367,7 +367,7 @@ for image in "${images[@]}"; do
   # trailer. Remove the signature first; metadata is optional in OpenWrt's
   # upstream image pipeline, so tolerate only the explicit "Data not found"
   # result and fail on CRC, size, I/O, or other fwtool errors.
-  "$FWTOOL_TOOL" -s /dev/null -t "$tmp_fw"
+  "$FWTOOL_TOOL" -q -s /dev/null -t "$tmp_fw"
   if ! metadata_result="$("$FWTOOL_TOOL" -i /dev/null -t "$tmp_fw" 2>&1)"; then
     case "$metadata_result" in
       *"Data not found"*)
