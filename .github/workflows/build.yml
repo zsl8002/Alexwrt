@@ -147,7 +147,7 @@ jobs:
 
           Verify downloads with SHA256SUMS.
           EOF
-          mapfile -d "" files < <(find build-metadata/release -maxdepth 1 -type f ! -name "sha256sums" -print0 | sort -z)
+          mapfile -d "" files < <(find build-metadata/release -maxdepth 1 -type f ! -iname "sha256sums" -print0 | sort -z)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "No release assets found." >&2
             exit 1
