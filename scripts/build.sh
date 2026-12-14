@@ -303,13 +303,18 @@ FWTOOL_TOOL="$SRC/staging_dir/host/bin/fwtool"
 test -x "$FWTOOL_TOOL"
 for image in "${images[@]}"; do
   signature_file="${image}.ucert"
-  "$FWTOOL_TOOL" -q -s "$signature_file" "$image"
+  unsigned_image="${image}.unsigned.tmp"
+  cp -- "$image" "$unsigned_image"
+  # fwtool stores metadata and signature as separate trailer chunks. Remove
+  # the outer signature first, then metadata, before verifying the signed bytes.
+  "$FWTOOL_TOOL" -q -s "$signature_file" -t "$unsigned_image"
   test -s "$signature_file" || {
     echo "Embedded firmware ucert signature could not be extracted from $image" >&2
     exit 24
   }
-  "$FWTOOL_TOOL" -q -T -s /dev/null "$image" |
-    "$UCERT_TOOL" -V -m - -c "$signature_file" -p "$SRC/key-build.pub"
+  "$FWTOOL_TOOL" -q -i /dev/null -t "$unsigned_image"
+  "$UCERT_TOOL" -V -m - -c "$signature_file" -p "$SRC/key-build.pub" < "$unsigned_image"
+  rm -f -- "$unsigned_image"
 done
 
 {
@@ -332,10 +337,16 @@ for image in "${images[@]}"; do
     cp -- "${image}.ucert" "${versioned_image}.ucert"
     cp -- "${image}.ucert" "${versioned_base}-sysupgrade.img.gz.ucert"
   fi
+  tmp_fw="${versioned_base}.fwtool.tmp"
   tmp_img="${versioned_base}.raw.tmp"
-  # fwtool appends the ucert trailer after the gzip stream. Strip that trailer
-  # before decompression; otherwise gzip exits 2 ("trailing garbage ignored").
-  "$FWTOOL_TOOL" -q -T -s /dev/null "$image" | gzip -dc > "$tmp_img"
+  # Strip both fwtool trailer chunks in place. fwtool extracts only one chunk
+  # type per invocation; removing the signature alone leaves metadata bytes
+  # after the gzip stream and makes gzip return exit code 2.
+  cp -- "$image" "$tmp_fw"
+  "$FWTOOL_TOOL" -q -s /dev/null -t "$tmp_fw"
+  "$FWTOOL_TOOL" -q -i /dev/null -t "$tmp_fw"
+  gzip -dc "$tmp_fw" > "$tmp_img"
+  rm -f -- "$tmp_fw"
   test -s "$tmp_img"
   qemu-img convert -p -f raw -O qcow2 -o compat=1.1 "$tmp_img" "${versioned_base}.qcow2"
   rm -f -- "$tmp_img"
