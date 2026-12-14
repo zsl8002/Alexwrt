@@ -143,12 +143,31 @@ fi
   sha256sum .config
 } > "$ROOT/build-metadata/build-info.txt"
 
-make download -j"$JOBS"
+# Verify the SmartDNS source download separately first. The previous CI log
+# reported this package as the only failed download, but the aggregate download
+# target hid the underlying fetch diagnostic in parallel output.
+smartdns_download_ok=0
+for attempt in 1 2 3; do
+  if make package/feeds/packages/smartdns/download -j1 V=s; then
+    smartdns_download_ok=1
+    break
+  fi
+  echo "SmartDNS source download failed (attempt $attempt/3); retrying after transient network/source errors." >&2
+  sleep "$attempt"
+done
+if [ "$smartdns_download_ok" -ne 1 ]; then
+  echo "SmartDNS source download failed after 3 attempts; inspect the verbose diagnostics above." >&2
+  exit 30
+fi
+
+# Download all selected package/toolchain sources. Keep verbose output so
+# failed package fetches cannot be hidden by parallel make's terse summary.
+make download -j"$JOBS" V=s
 
 # Initialize the firmware signing keys before any parallel image recipe can run.
 # The upstream image Makefile silently skips signing when key-build is absent;
 # generating keys during base-files compilation can race with early image jobs.
-make tools/install -j"$JOBS"
+make tools/install -j2 V=s
 USIGN_TOOL="$SRC/staging_dir/host/bin/usign"
 UCERT_TOOL="$SRC/staging_dir/host/bin/ucert"
 test -x "$USIGN_TOOL"
