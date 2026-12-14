@@ -333,7 +333,10 @@ for image in "${images[@]}"; do
     cp -- "${image}.ucert" "${versioned_base}-sysupgrade.img.gz.ucert"
   fi
   tmp_img="${versioned_base}.raw.tmp"
-  gzip -dc -- "$image" > "$tmp_img"
+  # fwtool appends the ucert trailer after the gzip stream. Strip that trailer
+  # before decompression; otherwise gzip exits 2 ("trailing garbage ignored").
+  "$FWTOOL_TOOL" -q -T -s /dev/null "$image" | gzip -dc > "$tmp_img"
+  test -s "$tmp_img"
   qemu-img convert -p -f raw -O qcow2 -o compat=1.1 "$tmp_img" "${versioned_base}.qcow2"
   rm -f -- "$tmp_img"
   qemu-img check "${versioned_base}.qcow2"
