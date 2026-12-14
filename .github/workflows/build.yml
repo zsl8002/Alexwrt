@@ -22,7 +22,7 @@ permissions:
 
 concurrency:
   group: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[skip build]') && 'alexwrt-audit-only' || 'alexwrt-x86_64-build-v3' }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   audit:
