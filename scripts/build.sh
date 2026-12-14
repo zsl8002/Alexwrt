@@ -176,8 +176,11 @@ make package/system/ucert/host/compile -j2 V=s
 test -x "$SRC/staging_dir/host/bin/ucert"
 USIGN_TOOL="$SRC/staging_dir/host/bin/usign"
 UCERT_TOOL="$SRC/staging_dir/host/bin/ucert"
+# ucert invokes the usign executable by name; expose the freshly built host tool.
+export PATH="$SRC/staging_dir/host/bin:$PATH"
 test -x "$USIGN_TOOL"
 test -x "$UCERT_TOOL"
+command -v usign >/dev/null 2>&1 || { echo "usign host tool is not available on PATH" >&2; exit 22; }
 if [ ! -s "$SRC/key-build" ] || [ ! -s "$SRC/key-build.pub" ]; then
   "$USIGN_TOOL" -G -s "$SRC/key-build" -p "$SRC/key-build.pub" -c "AlexWrt firmware build key"
 fi
