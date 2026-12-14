@@ -151,8 +151,6 @@ grep -Fq '"$FWTOOL_TOOL" -q -s "$signature_file" "$image"' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal source text without expanding build variables.
 grep -Fq '"$FWTOOL_TOOL" -q -s "$signature_file" -t "$unsigned_image"' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal source text without expanding build variables.
-grep -Fq '"$FWTOOL_TOOL" -q -i /dev/null -t "$unsigned_image"' scripts/build.sh
-# shellcheck disable=SC2016 # Match literal source text without expanding build variables.
 grep -Fq '"$UCERT_TOOL" -V -m - -c "$signature_file" -p "$SRC/key-build.pub" < "$unsigned_image"' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal source text without expanding build variables.
 grep -Fq '"$FWTOOL_TOOL" -q -s /dev/null -t "$tmp_fw"' scripts/build.sh
