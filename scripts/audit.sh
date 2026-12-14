@@ -210,6 +210,9 @@ grep -Fq 'find . -maxdepth 1 -type f ! -name FILES.txt -printf' scripts/build.sh
 grep -Fq 'grep -Fqx "FILES.txt" FILES.txt' .github/workflows/publish.yml
 grep -Fq 'grep -Fqx "build-info.txt" FILES.txt' .github/workflows/publish.yml
 grep -Fq 'sha256sum --check SHA256SUMS' scripts/build.sh
+grep -Fq "! -iname 'sha256sums'" scripts/build.sh
+grep -Fq 'Duplicate case-insensitive SHA256SUMS manifest detected' scripts/build.sh
+grep -Fq '! -iname "sha256sums"' .github/workflows/build.yml
 grep -Fq 'sha256sum --check SHA256SUMS' .github/workflows/publish.yml
 grep -Fq 'openssl pkey -pubin' .github/workflows/publish.yml
 grep -Fq 'FIRMWARE_ASSET_NAMING=version-prefixed-release-assets' .github/workflows/publish.yml
