@@ -8,6 +8,14 @@ ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
 mkdir -p "$ROOT/build-metadata"
 exec > >(tee -a "$ROOT/build-metadata/build.log") 2>&1
 
+on_error() {
+  local status=$?
+  printf 'ERROR: scripts/build.sh failed at line %s: %s (exit %s)\n' \
+    "${BASH_LINENO[0]:-unknown}" "$BASH_COMMAND" "$status" >&2
+  exit "$status"
+}
+trap on_error ERR
+
 # Preserve the exact failing command and source line in both Actions logs and build.log.
 on_error() {
   local status=$?
@@ -298,6 +306,8 @@ sudo "$APK_TOOL" --arch x86_64 --root "$VERIFY_ROOT" --no-logfile \
 } >> "$ROOT/build-metadata/build-info.txt"
 # EXIT trap removes the temporary verification root and repository file.
 
+PS4='+ build.sh:${LINENO}: '
+set -x
 shopt -s nullglob
 bios_images=("$OUT"/*-combined.img.gz)
 efi_images=("$OUT"/*-combined-efi.img.gz)
