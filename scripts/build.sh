@@ -168,6 +168,9 @@ make download -j"$JOBS" V=s
 # The upstream image Makefile silently skips signing when key-build is absent;
 # generating keys during base-files compilation can race with early image jobs.
 make tools/install -j2 V=s
+# ucert is a package HostBuild target, not part of the generic tools/install set.
+# Build its host variant explicitly before generating/verifying firmware certificates.
+make package/system/ucert/host/compile -j2 V=s
 USIGN_TOOL="$SRC/staging_dir/host/bin/usign"
 UCERT_TOOL="$SRC/staging_dir/host/bin/ucert"
 test -x "$USIGN_TOOL"
