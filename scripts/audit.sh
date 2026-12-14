@@ -41,6 +41,8 @@ grep -Fq 'cancel-in-progress: false' .github/workflows/build.yml
 grep -Fq 'contents: read' .github/workflows/build.yml
 grep -Fq 'contents: write' .github/workflows/build.yml
 grep -Fq 'actions: read' .github/workflows/publish.yml
+grep -Fq 'actions/checkout@v7' .github/workflows/publish.yml
+grep -Fq '--repo "$GITHUB_REPOSITORY"' .github/workflows/publish.yml
 grep -Fq 'line-length: disable' .yamllint
 grep -Fq 'yamllint -c .yamllint' .github/workflows/build.yml
 
