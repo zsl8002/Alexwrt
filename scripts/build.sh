@@ -410,6 +410,7 @@ mkdir -p "$ROOT/build-metadata/firmware"
 find "$OUT" -mindepth 1 -maxdepth 1 -type f \
   ! -name 'openwrt-x86-64-generic-*.img.gz' \
   ! -name 'openwrt-x86-64-generic-*.img.gz.ucert' \
+  ! -name 'sha256sums' \
   -exec cp -a -t "$ROOT/build-metadata/firmware" -- {} +
 cp "$ROOT/build-metadata/build-info.txt" "$ROOT/build-metadata/firmware/"
 (
