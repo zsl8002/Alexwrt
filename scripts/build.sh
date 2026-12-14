@@ -8,15 +8,6 @@ ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
 mkdir -p "$ROOT/build-metadata"
 exec > >(tee -a "$ROOT/build-metadata/build.log") 2>&1
 
-# shellcheck disable=SC2317 # Called indirectly by the ERR trap.
-on_error() {
-  local status=$?
-  printf 'ERROR: scripts/build.sh failed at line %s: %s (exit %s)\n' \
-    "${BASH_LINENO[0]:-unknown}" "$BASH_COMMAND" "$status" >&2
-  exit "$status"
-}
-trap on_error ERR
-
 # Preserve the exact failing command and source line in both Actions logs and build.log.
 on_error() {
   local status=$?
