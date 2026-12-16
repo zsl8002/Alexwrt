@@ -5,5 +5,10 @@ legacy_repo="/etc/apk/repositories.d/passwall.list"
 if [ -f "$legacy_repo" ] && grep -q 'openwrt-passwall-build' "$legacy_repo"; then
   rm -f "$legacy_repo"
 fi
+# Remove stale custom-feed paths previously emitted into OpenWrt distfeeds.list.
+distfeeds="/etc/apk/repositories.d/distfeeds.list"
+if [ -f "$distfeeds" ]; then
+  sed -i '\|/passwall2/packages\.adb$|d;\|/passwall_packages/packages\.adb$|d;\|/passwall_luci/packages\.adb$|d' "$distfeeds"
+fi
 rm -f /etc/apk/keys/openwrt-passwall-build.pem
 exit 0
