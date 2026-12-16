@@ -105,6 +105,20 @@ if ! grep -Fqx 'CONFIG_FEED_passwall_packages=y' .config; then
   exit 20
 fi
 
+# These feed packages are intentionally modules: compile them into the signed
+# same-build APK repository without bloating the base firmware root filesystem.
+passwall_bundle_packages=(
+  chinadns-ng dns2socks geoview ipt2socks microsocks shadowsocks-rust
+  shadowsocksr-libev simple-obfs sing-box smartdns tcping v2ray-geodata
+  v2ray-plugin xray-core
+)
+for package in "${passwall_bundle_packages[@]}"; do
+  grep -Eq "^CONFIG_PACKAGE_${package}=[ym]$" .config || {
+    echo "PassWall bundle package was dropped by make defconfig: $package" >&2
+    exit 20
+  }
+done
+
 required=(
   'CONFIG_TARGET_x86=y'
   'CONFIG_TARGET_x86_64=y'
@@ -439,6 +453,13 @@ for feed in packages luci passwall_packages; do
     echo "Required same-build PassWall feed index is missing: $feed" >&2
     exit 25
   }
+done
+for package in "${passwall_bundle_packages[@]}"; do
+  find "$SRC/bin/packages/x86_64/passwall_packages" -maxdepth 1 -type f \
+    -name "${package}-*.apk" -print -quit | grep -q . || {
+      echo "PassWall APK bundle is missing the selected package: $package" >&2
+      exit 25
+    }
 done
 test -n "$(find "$SRC/bin/packages/x86_64/luci" -maxdepth 1 -type f -name 'luci-app-passwall-*.apk' -print -quit)"
 cp -a "$SRC/bin/packages/x86_64" "$REPOSITORY_STAGE/"
