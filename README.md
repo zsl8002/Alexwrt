@@ -32,7 +32,7 @@ OpenWrt 25.12 的 x86 镜像构建使用 usign/ucert 对固件签名，签名数
 
 ### 使用同次构建的 PassWall APK 仓库
 
-固件不启用第三方 PassWall 远程软件源，避免其签名异常或源不可用影响官方软件包更新。需要安装可选 PassWall，或更新 PassWall 时，使用与当前固件版本完全匹配的 `AlexWrt-PassWall-APK-repositories-版本号.tar.gz`： 升级旧版 AlexWrt 时，首次启动还会自动清理旧版遗留的 SourceForge PassWall 软件源及其公钥。
+固件不启用第三方 PassWall 远程软件源，避免其签名异常或源不可用影响官方软件包更新。需要安装PassWall，或更新 PassWall 时，使用与当前固件版本完全匹配的 `AlexWrt-PassWall-APK-repositories-版本号.tar.gz`： 升级旧版 AlexWrt 时，首次启动还会自动清理旧版遗留的 SourceForge PassWall 软件源及其公钥。
 
 ```sh
 mkdir -p /root/alexwrt-passwall-repo
