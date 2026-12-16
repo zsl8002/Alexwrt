@@ -98,7 +98,8 @@ cp "$ROOT/config/x86_64.config" .config
 printf '\nCONFIG_VERSION_NUMBER="%s"\n' "$OPENWRT_VERSION" >> .config
 make defconfig
 # These feeds are built locally; do not advertise them as OpenWrt download-server feeds.
-"$SRC/scripts/config" --disable FEED_passwall_packages
+sed -i '/^CONFIG_FEED_passwall_packages=/d; /^# CONFIG_FEED_passwall_packages is not set$/d' .config
+printf '%s\n' '# CONFIG_FEED_passwall_packages is not set' >> .config
 make defconfig
 if grep -Eq '^CONFIG_FEED_passwall_packages=y$' .config; then
   echo "Custom PassWall source feeds must not be advertised as official OpenWrt binary feeds." >&2
