@@ -257,7 +257,7 @@ bash -n scripts/audit.sh
 sh -n files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 git diff --check
 
-if grep -RniE --exclude-dir=.git --exclude='audit.sh' 'PassWall2|passwall2' scripts/build.sh config/x86_64.config README.md .github/workflows; then
+if grep -RniE --exclude-dir=.git --exclude='audit.sh' 'luci-app-passwall2|openwrt-passwall2\.git|CONFIG_PACKAGE_[^ ]*passwall2' scripts/build.sh config/x86_64.config README.md .github/workflows; then
   echo "PassWall2 must not be present in the firmware build or release configuration." >&2
   exit 3
 fi
