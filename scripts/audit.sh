@@ -87,9 +87,9 @@ fi
 # Only the selected PassWall package directories may be installed from the packages feed.
 grep -Fq 'chinadns-ng dns2socks geoview ipt2socks microsocks' scripts/build.sh
 grep -Fq 'shadowsocks-rust simple-obfs sing-box smartdns' scripts/build.sh
-grep -Fq 'tcping v2ray-geodata v2ray-plugin xray-core' scripts/build.sh
+grep -Fq 'tcping v2ray-plugin xray-core' scripts/build.sh
 grep -Fq 'chinadns-ng dns2socks geoview ipt2socks microsocks' scripts/build.sh
-grep -Fq 'shadowsocks-rust shadowsocksr-libev simple-obfs sing-box smartdns' scripts/build.sh
+grep -Fq 'shadowsocks-rust simple-obfs sing-box smartdns' scripts/build.sh
 grep -Fq 'tcping v2ray-geodata v2ray-plugin xray-core' scripts/build.sh
 grep -Fq "repository_paths+=(\"\$OUT/packages\")" scripts/build.sh
 grep -Fq "cp -aL \"\$OUT/packages\" \"\$REPOSITORY_STAGE/target-packages\"" scripts/build.sh
