@@ -38,14 +38,16 @@ grep -Fq 'distfeeds="/etc/apk/repositories.d/distfeeds.list"' files/etc/uci-defa
 # shellcheck disable=SC2016 # Match literal dollar anchor in the cleanup script.
 grep -Fq 'passwall_packages' files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 grep -Fq 'openwrt-passwall-build' files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
-# Keep custom source feeds out of official OpenWrt distfeeds; verify the same-build local bundle.
+# Keep custom source feeds out of end-user repositories after first boot; verify same-build local indexes.
 # shellcheck disable=SC2016 # Match literal shell source without expanding build variables.
 grep -Fq 'APK_OFFICIAL_REPOSITORY_INDEXES=verified' scripts/build.sh
 grep -Fq 'APK_LOCAL_PASSWALL_REPOSITORY_BUNDLE=verified-and-signed-by-AlexWrt-build-key' scripts/build.sh
 grep -Fq 'Required same-build PassWall feed index is missing' scripts/build.sh
 grep -Fq 'luci-app-passwall-*.apk' scripts/build.sh
 grep -Fq 'PassWall repository archive is missing its' scripts/build.sh
-grep -Fq 'Custom PassWall source feeds leaked into official OpenWrt distfeeds.list.' scripts/build.sh
+grep -Fq 'The firmware is missing its first-boot custom PassWall feed cleanup.' scripts/build.sh
+grep -Fq 'OFFICIAL_DISTFEEDS=' scripts/build.sh
+grep -Fq 'cat "$OFFICIAL_DISTFEEDS" >> "$REPOSITORIES_FILE"' scripts/build.sh
 if grep -Eq 'sourceforge.net/project/openwrt-passwall-build|openwrt-passwall-build.pem|PASSWALL_APK_KEY' scripts/build.sh README.md .github/workflows/*.yml; then
   echo "Third-party PassWall APK feed/key must not be required by firmware package updates." >&2
   exit 2
@@ -67,9 +69,12 @@ grep -Fq -- '--repo "$GITHUB_REPOSITORY"' .github/workflows/publish.yml
 grep -Fq 'line-length: disable' .yamllint
 grep -Fq 'yamllint -c .yamllint' .github/workflows/build.yml
 
-# Feed toggles are Kconfig entries; scripts/config is a source directory, not an executable.
-grep -Fq "sed -i '/^CONFIG_FEED_passwall_packages=/d;" scripts/build.sh
-grep -Fq "'# CONFIG_FEED_passwall_packages is not set'" scripts/build.sh
+# Keep the selected PassWall feed enabled so package Kconfig and its signed APK index are built.
+grep -Fq "CONFIG_FEED_passwall_packages=y" scripts/build.sh
+if grep -Fq "sed -i '/^CONFIG_FEED_passwall_packages=/d;" scripts/build.sh; then
+  echo "The PassWall package feed must not be disabled after feeds install." >&2
+  exit 3
+fi
 # shellcheck disable=SC2016 # Match literal shell source; do not expand build variables.
 if grep -Fq '"$SRC/scripts/config" --disable' scripts/build.sh; then
   echo "Do not execute scripts/config: it is a directory in OpenWrt source." >&2
