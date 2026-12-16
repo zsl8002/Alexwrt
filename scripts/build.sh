@@ -60,12 +60,15 @@ if [ ! -s "$RUST_MAKEFILE" ]; then
   echo "The selected ImmortalWrt packages feed has no Rust host-build Makefile." >&2
   exit 16
 fi
-if ! grep -Fq -- '--set=llvm.download-ci-llvm=true' "$RUST_MAKEFILE"; then
-  echo "Rust feed changed: expected download-ci-llvm=true was not found; review the new Rust build configuration." >&2
+# Older feed revisions requested an expired rust-lang CI LLVM artifact.
+# Newer revisions already disable that download; normalize only when needed.
+if grep -Fq -- '--set=llvm.download-ci-llvm=true' "$RUST_MAKEFILE"; then
+  sed -i 's/--set=llvm\.download-ci-llvm=true/--set=llvm.download-ci-llvm=false/' "$RUST_MAKEFILE"
+fi
+if ! grep -Fq -- '--set=llvm.download-ci-llvm=false' "$RUST_MAKEFILE"; then
+  echo "Rust feed changed: cannot confirm local LLVM build mode; review the Rust build configuration." >&2
   exit 16
 fi
-sed -i 's/--set=llvm\.download-ci-llvm=true/--set=llvm.download-ci-llvm=false/' "$RUST_MAKEFILE"
-grep -Fq -- '--set=llvm.download-ci-llvm=false' "$RUST_MAKEFILE"
 if grep -Fq -- '--set=llvm.download-ci-llvm=true' "$RUST_MAKEFILE"; then
   echo "Rust CI LLVM download must remain disabled for reproducible CI builds." >&2
   exit 16
