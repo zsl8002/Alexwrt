@@ -14,7 +14,6 @@ required_files=(
   scripts/build.sh
   scripts/audit.sh
   patches/0001-base-files-install-usign-key-for-apk-image-verification.patch
-  files/etc/apk/keys/openwrt-passwall-build.pem
   .github/workflows/build.yml
   .github/workflows/publish.yml
 )
@@ -31,17 +30,16 @@ grep -Fq "luci.git;\${IMMORTALWRT_BRANCH}" scripts/build.sh
 grep -Fq "IMMORTALWRT_BRANCH=\"openwrt-\$SERIES\"" scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall2.git' scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git' scripts/build.sh
-# Pin and embed the upstream PassWall APK key; keep custom source feeds out of OpenWrt distfeeds.
-grep -Fq 'PASSWALL_APK_KEY_SHA256="52802b143489214e13b78f96599a147a638205cc22d9dd6d71229504e38ddc00"' scripts/build.sh
+# Keep custom source feeds out of official OpenWrt distfeeds; verify the same-build local bundle.
+# shellcheck disable=SC2016 # Match literal shell source without expanding build variables.
 grep -Fq '"$SRC/scripts/config" --disable FEED_passwall2 --disable FEED_passwall_packages' scripts/build.sh
-grep -Fq 'master.dl.sourceforge.net/project/openwrt-passwall-build/releases/packages-$SERIES/x86_64/passwall_packages/packages.adb' scripts/build.sh
-grep -Fq 'master.dl.sourceforge.net/project/openwrt-passwall-build/releases/packages-$SERIES/x86_64/passwall_luci/packages.adb' scripts/build.sh
-grep -Fq 'master.dl.sourceforge.net/project/openwrt-passwall-build/releases/packages-$SERIES/x86_64/passwall2/packages.adb' scripts/build.sh
-grep -Fq 'ROOTFS_PASSWALL_KEY=' scripts/build.sh
 grep -Fq 'APK_OFFICIAL_REPOSITORY_INDEXES=verified' scripts/build.sh
-grep -Fq 'PASSWALL_EXTERNAL_REPOSITORY_INDEX_SIGNATURES=verified' scripts/build.sh
-grep -Fq 'openwrt-passwall-build.pem' scripts/build.sh
-test "$(sha256sum files/etc/apk/keys/openwrt-passwall-build.pem | awk '{print $1}')" = '52802b143489214e13b78f96599a147a638205cc22d9dd6d71229504e38ddc00'
+grep -Fq 'APK_LOCAL_PASSWALL_REPOSITORY_BUNDLE=verified-and-signed-by-AlexWrt-build-key' scripts/build.sh
+grep -Fq 'Custom PassWall source feeds leaked into official OpenWrt distfeeds.list.' scripts/build.sh
+if grep -Eq 'sourceforge.net/project/openwrt-passwall-build|openwrt-passwall-build.pem|PASSWALL_APK_KEY' scripts/build.sh README.md .github/workflows/*.yml; then
+  echo "Third-party PassWall APK feed/key must not be required by firmware package updates." >&2
+  exit 2
+fi
 # Prevent expired rust-lang CI LLVM artifacts from breaking Rust host builds.
 grep -Fq 'RUST_MAKEFILE="feeds/packages/lang/rust/Makefile"' scripts/build.sh
 grep -Fq -- '--set=llvm.download-ci-llvm=true' scripts/build.sh
@@ -199,6 +197,7 @@ if ! awk 'index($0, "sudo \"\$APK_TOOL\" --arch x86_64 --root \"\$VERIFY_ROOT\" 
   exit 3
 fi
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal shell source without expanding build variables.
 grep -Fq 'cp -a "$ROOTFS_DIR/etc/apk/keys/." "$VERIFY_ROOT/etc/apk/keys/"' scripts/build.sh
 grep -Fq "printf 'ndx file://%s/packages.adb\\n' \"\$repository_dir\"" scripts/build.sh
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
