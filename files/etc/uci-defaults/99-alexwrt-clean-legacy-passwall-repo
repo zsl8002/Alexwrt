@@ -8,7 +8,7 @@ fi
 # Remove stale custom-feed paths previously emitted into OpenWrt distfeeds.list.
 distfeeds="/etc/apk/repositories.d/distfeeds.list"
 if [ -f "$distfeeds" ]; then
-  sed -i '\|/passwall2/packages\.adb$|d;\|/passwall_packages/packages\.adb$|d;\|/passwall_luci/packages\.adb$|d' "$distfeeds"
+  sed -i -e '/\/passwall2\/packages\.adb$/d' -e '/\/passwall_packages\/packages\.adb$/d' -e '/\/passwall_luci\/packages\.adb$/d' "$distfeeds"
 fi
 rm -f /etc/apk/keys/openwrt-passwall-build.pem
 exit 0
