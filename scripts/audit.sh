@@ -88,9 +88,6 @@ fi
 grep -Fq 'chinadns-ng dns2socks geoview ipt2socks microsocks' scripts/build.sh
 grep -Fq 'shadowsocks-rust-sslocal shadowsocks-rust-ssserver simple-obfs-client sing-box smartdns' scripts/build.sh
 grep -Fq 'tcping v2ray-plugin xray-core' scripts/build.sh
-grep -Fq 'chinadns-ng dns2socks geoview ipt2socks microsocks' scripts/build.sh
-grep -Fq 'shadowsocks-rust simple-obfs sing-box smartdns' scripts/build.sh
-grep -Fq 'tcping v2ray-plugin xray-core' scripts/build.sh
 grep -Fq "repository_paths+=(\"\$OUT/packages\")" scripts/build.sh
 grep -Fq "cp -aL \"\$OUT/packages\" \"\$REPOSITORY_STAGE/target-packages\"" scripts/build.sh
 grep -Fq "versioned_image=\"\$OUT/openwrt-\$OPENWRT_VERSION-" scripts/build.sh
