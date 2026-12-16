@@ -136,7 +136,7 @@ jobs:
 
           Source: official OpenWrt stable tag v$VERSION.
           Included: LuCI zh-cn, Argon, TTYD, PassWall.
-          Optional: PassWall package with its same-build APK repository bundle (signed indexes).
+          Preinstalled: PassWall with a same-build signed APK repository bundle for package updates.
 
           Firmware ucert signatures are embedded in the firmware and verified during the build.
           The firmware trust key is embedded under /etc/opkg/keys and the AlexWrt APK
