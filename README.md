@@ -16,7 +16,7 @@
 
 ## 签名与校验
 
-不在仓库中保存或提交任何私钥。构建流程验证所选 OpenWrt 正式 Release / 标签信息，并为全部发行附件生成 SHA-256 校验文件。启用 OpenWrt 25.12.6 支持的 APK 软件源索引签名：`CONFIG_USE_APK=y`、`CONFIG_SIGNED_PACKAGES=y`。当前 v25.12.6 标签捆绑的 APK 3.0.5 支持签名仓库索引，但不支持单个 APK 文件的独立签名；因此本项目不伪造逐包签名配置，也不回移未经验证的 APK 工具改动。工作流会从所选稳定版源码动态读取 APK 工具版本，未来稳定版仍只承诺实际验证通过的索引签名能力。签名索引包含软件包校验值。AlexWrt 本次构建的 APK 仓库公钥内置于固件的 `/etc/apk/keys/public-key.pem`；固件 usign 信任公钥内置于 `/etc/opkg/keys/`，两者用途不同。PassWall 源码 feed 只参与本次源码编译，不会被错误地发布成 `downloads.openwrt.org` 下不存在的官方二进制 feed，也不再把第三方 SourceForge APK 索引写入固件默认软件源。构建后使用目标固件中的 APK 信任密钥验证官方软件源及本次构建生成的所有本地 APK 索引。PassWall 软件包及依赖收录在与固件同次构建、由同一 AlexWrt 构建密钥签名的 APK 仓库压缩包中；需要安装或更新PassWall 软件包时，先解压该仓库包，再将其中的 `luci`、`passwall_packages` 软件源目录作为本地 APK 仓库加入设备。固件默认软件源不依赖第三方 PassWall 索引，因此第三方索引签名不匹配或不可用不会阻断官方软件包更新。项目自己的仓库验证与安装步骤不使用 `--allow-untrusted`；OpenWrt 25.12.6 上游构建系统在生成索引时会用该选项收录尚未逐包签名的 APK 文件，但索引本身由构建密钥签名，客户端按索引签名及其中的包校验值验证完整性。PassWall 同次构建的 APK 仓库压缩包必须与同一次构建的固件配套使用，不同构建的临时签名密钥不保证互相兼容。
+不在仓库中保存或提交任何私钥。构建流程验证所选 OpenWrt 正式 Release / 标签信息，并为全部发行附件生成 SHA-256 校验文件。启用 OpenWrt 25.12.6 支持的 APK 软件源索引签名：`CONFIG_USE_APK=y`、`CONFIG_SIGNED_PACKAGES=y`。当前 v25.12.6 标签捆绑的 APK 3.0.5 支持签名仓库索引，但不支持单个 APK 文件的独立签名；因此本项目不伪造逐包签名配置，也不回移未经验证的 APK 工具改动。工作流会从所选稳定版源码动态读取 APK 工具版本，未来稳定版仍只承诺实际验证通过的索引签名能力。签名索引包含软件包校验值。AlexWrt 本次构建的 APK 仓库公钥内置于固件的 `/etc/apk/keys/public-key.pem`；固件 usign 信任公钥内置于 `/etc/opkg/keys/`，两者用途不同。PassWall 源码 feed 只参与本次源码编译，不会被错误地发布成 `downloads.openwrt.org` 下不存在的官方二进制 feed，也不再把第三方 SourceForge APK 索引写入固件默认软件源。构建后使用目标固件中的 APK 信任密钥验证官方软件源及本次构建生成的所有本地 APK 索引。PassWall 软件包及依赖收录在与固件同次构建、由同一 AlexWrt 构建密钥签名的 APK 仓库压缩包中；需要更新 PassWall 软件包时，先解压该仓库包，再将其中的 `luci`、`passwall_packages` 软件源目录作为本地 APK 仓库加入设备。固件默认软件源不依赖第三方 PassWall 索引，因此第三方索引签名不匹配或不可用不会阻断官方软件包更新。项目自己的仓库验证与安装步骤不使用 `--allow-untrusted`；OpenWrt 25.12.6 上游构建系统在生成索引时会用该选项收录尚未逐包签名的 APK 文件，但索引本身由构建密钥签名，客户端按索引签名及其中的包校验值验证完整性。PassWall 同次构建的 APK 仓库压缩包必须与同一次构建的固件配套使用，不同构建的临时签名密钥不保证互相兼容。
 
 OpenWrt 25.12 的 x86 镜像构建使用 usign/ucert 对固件签名，签名数据直接嵌入 combined 镜像。为避免并行 Make 下镜像任务先于 base-files 密钥初始化而静默跳过签名，构建流程先执行 `make tools/install`，提前生成并验证 `key-build` / `key-build.ucert`，然后才启动并行固件编译。构建阶段逐一通过 `fwtool` 临时提取镜像内嵌的 ucert 签名，并按设备端 sysupgrade 的校验路径使用 `ucert -V` 验证；提取出的 `.ucert` 文件仅用于构建期间验证，不会复制到 Release。对应 usign 公钥已安装在固件的 `/etc/opkg/keys/`，使 sysupgrade 的 `fwtool_check_signature()` 能实际验证签名，而不是因缺少信任公钥而静默跳过。
 
@@ -32,7 +32,7 @@ OpenWrt 25.12 的 x86 镜像构建使用 usign/ucert 对固件签名，签名数
 
 ### 使用同次构建的 PassWall APK 仓库
 
-固件不启用第三方 PassWall 远程软件源，避免其签名异常或源不可用影响官方软件包更新。需要安装PassWall，或更新 PassWall 时，使用与当前固件版本完全匹配的 `AlexWrt-PassWall-APK-repositories-版本号.tar.gz`： 升级旧版 AlexWrt 时，首次启动还会自动清理旧版遗留的 SourceForge PassWall 软件源及其公钥。
+固件不启用第三方 PassWall 远程软件源，避免其签名异常或源不可用影响官方软件包更新。需要更新 PassWall 时，使用与当前固件版本完全匹配的 `AlexWrt-PassWall-APK-repositories-版本号.tar.gz`： 升级旧版 AlexWrt 时，首次启动还会自动清理旧版遗留的 SourceForge PassWall 软件源及其公钥。
 
 ```sh
 mkdir -p /root/alexwrt-passwall-repo
