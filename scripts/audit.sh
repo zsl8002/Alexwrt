@@ -35,6 +35,10 @@ grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git' scr
 grep -Fq '"$SRC/scripts/config" --disable FEED_passwall2 --disable FEED_passwall_packages' scripts/build.sh
 grep -Fq 'APK_OFFICIAL_REPOSITORY_INDEXES=verified' scripts/build.sh
 grep -Fq 'APK_LOCAL_PASSWALL_REPOSITORY_BUNDLE=verified-and-signed-by-AlexWrt-build-key' scripts/build.sh
+grep -Fq 'Required same-build PassWall feed index is missing' scripts/build.sh
+grep -Fq 'luci-app-passwall-*.apk' scripts/build.sh
+grep -Fq 'luci-app-passwall2-*.apk' scripts/build.sh
+grep -Fq 'PassWall repository archive is missing its' scripts/build.sh
 grep -Fq 'Custom PassWall source feeds leaked into official OpenWrt distfeeds.list.' scripts/build.sh
 if grep -Eq 'sourceforge.net/project/openwrt-passwall-build|openwrt-passwall-build.pem|PASSWALL_APK_KEY' scripts/build.sh README.md .github/workflows/*.yml; then
   echo "Third-party PassWall APK feed/key must not be required by firmware package updates." >&2
