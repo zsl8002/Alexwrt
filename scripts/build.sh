@@ -52,9 +52,8 @@ src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-p
 EOF
 ./scripts/feeds update -a
 
-# Rust 1.96.1 in the ImmortalWrt 25.12 feed points at a CI LLVM artifact
-# that is no longer hosted (404). Build LLVM from the pinned Rust source instead
-# of relying on expiring rust-lang CI artifacts.
+# Keep Rust host builds independent of expiring rust-lang CI LLVM artifacts.
+# Normalize older feed revisions and validate the current local-LLVM setting.
 RUST_MAKEFILE="feeds/packages/lang/rust/Makefile"
 if [ ! -s "$RUST_MAKEFILE" ]; then
   echo "The selected ImmortalWrt packages feed has no Rust host-build Makefile." >&2
