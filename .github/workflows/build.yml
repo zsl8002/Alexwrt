@@ -146,9 +146,10 @@ jobs:
           before upgrading an existing installation.
 
           Firmware ucert signatures are embedded in the firmware and verified during the build.
-          The firmware trust key is embedded under /etc/opkg/keys; AlexWrt and PassWall APK
-          repository trust keys are embedded under /etc/apk/keys. Official OpenWrt and all
-          three PassWall APK indexes are verified during the build. No standalone certificate/public-key files are distributed.
+          The firmware trust key is embedded under /etc/opkg/keys; the AlexWrt APK
+          repository trust key is embedded under /etc/apk/keys. Official OpenWrt feeds
+          and same-build PassWall APK indexes are verified during the build. No standalone
+          certificate/public-key files are distributed.
           Verify all release assets with SHA256SUMS.
           EOF
           test -s build-metadata/release/SHA256SUMS
