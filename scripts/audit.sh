@@ -42,6 +42,7 @@ grep -Fq '"$SRC/scripts/config" --disable FEED_passwall2 --disable FEED_passwall
 grep -Fq 'APK_OFFICIAL_REPOSITORY_INDEXES=verified' scripts/build.sh
 grep -Fq 'APK_LOCAL_PASSWALL_REPOSITORY_BUNDLE=verified-and-signed-by-AlexWrt-build-key' scripts/build.sh
 grep -Fq 'Required same-build PassWall feed index is missing' scripts/build.sh
+grep -Fq 'for feed in packages luci passwall2 passwall_packages; do' scripts/build.sh
 grep -Fq 'luci-app-passwall-*.apk' scripts/build.sh
 grep -Fq 'luci-app-passwall2-*.apk' scripts/build.sh
 grep -Fq 'PassWall repository archive is missing its' scripts/build.sh
