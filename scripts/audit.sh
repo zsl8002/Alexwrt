@@ -47,6 +47,7 @@ grep -Fq 'luci-app-passwall-*.apk' scripts/build.sh
 grep -Fq 'PassWall repository archive is missing its' scripts/build.sh
 grep -Fq 'The firmware is missing its first-boot custom PassWall feed cleanup.' scripts/build.sh
 grep -Fq 'OFFICIAL_DISTFEEDS=' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal shell source; variables must not expand.
 grep -Fq 'cat "$OFFICIAL_DISTFEEDS" >> "$REPOSITORIES_FILE"' scripts/build.sh
 if grep -Eq 'sourceforge.net/project/openwrt-passwall-build|openwrt-passwall-build.pem|PASSWALL_APK_KEY' scripts/build.sh README.md .github/workflows/*.yml; then
   echo "Third-party PassWall APK feed/key must not be required by firmware package updates." >&2
