@@ -97,12 +97,11 @@ fi
 cp "$ROOT/config/x86_64.config" .config
 printf '\nCONFIG_VERSION_NUMBER="%s"\n' "$OPENWRT_VERSION" >> .config
 make defconfig
-# These feeds are built locally; do not advertise them as OpenWrt download-server feeds.
-sed -i '/^CONFIG_FEED_passwall_packages=/d; /^# CONFIG_FEED_passwall_packages is not set$/d' .config
-printf '%s\n' '# CONFIG_FEED_passwall_packages is not set' >> .config
-make defconfig
-if grep -Eq '^CONFIG_FEED_passwall_packages=y$' .config; then
-  echo "Custom PassWall source feeds must not be advertised as official OpenWrt binary feeds." >&2
+# The PassWall feed must remain enabled so its package Kconfig entries and APK index
+# are generated. Its temporary distfeeds entry is removed by the installed first-boot
+# cleanup script, while build-time verification filters it from official repositories.
+if ! grep -Fqx 'CONFIG_FEED_passwall_packages=y' .config; then
+  echo "The selected PassWall package feed is not enabled after make defconfig." >&2
   exit 20
 fi
 
@@ -219,12 +218,29 @@ if [ -z "$ROOTFS_DISTFEEDS" ]; then
   exit 22
 fi
 ROOTFS_DIR="${ROOTFS_DISTFEEDS%/etc/apk/repositories.d/distfeeds.list}"
-if grep -Eq '/(passwall_packages|passwall_luci)/packages\.adb' "$ROOTFS_DISTFEEDS"; then
-  echo "Custom PassWall source feeds leaked into official OpenWrt distfeeds.list." >&2
-  cat "$ROOTFS_DISTFEEDS" >&2
+# The enabled PassWall feed is expected in the build-time distfeeds file.
+# Verify the first-boot cleanup is present so end users only retain official feeds.
+ROOTFS_CLEANUP_SCRIPT="$ROOTFS_DIR/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo"
+if [ ! -s "$ROOTFS_CLEANUP_SCRIPT" ] ||
+   ! grep -Fq 'passwall_packages' "$ROOTFS_CLEANUP_SCRIPT" ||
+   ! grep -Fq 'distfeeds=' "$ROOTFS_CLEANUP_SCRIPT"; then
+  echo "The firmware is missing its first-boot custom PassWall feed cleanup." >&2
   exit 22
 fi
-OFFICIAL_REPOSITORY_COUNT="$(grep -cEv '^[[:space:]]*(#|$)' "$ROOTFS_DISTFEEDS" || true)"
+if ! grep -Eq '/passwall_packages/packages\.adb' "$ROOTFS_DISTFEEDS"; then
+  echo "The enabled PassWall feed is missing from the generated distfeeds file." >&2
+  exit 22
+fi
+if grep -Eq '/passwall_luci/packages\.adb' "$ROOTFS_DISTFEEDS"; then
+  echo "Unexpected passwall_luci feed found in the firmware distfeeds." >&2
+  exit 22
+fi
+# The custom PassWall feed is verified from the same-build local index below,
+# not as an official download-server repository.
+OFFICIAL_DISTFEEDS="$ROOT/build-metadata/official-distfeeds.list"
+grep -Ev '/(passwall_packages|passwall_luci)/packages\.adb' "$ROOTFS_DISTFEEDS" > "$OFFICIAL_DISTFEEDS"
+test -s "$OFFICIAL_DISTFEEDS"
+OFFICIAL_REPOSITORY_COUNT="$(grep -cEv '^[[:space:]]*(#|$)' "$OFFICIAL_DISTFEEDS" || true)"
 
 # Verify that the firmware signing key is trusted by sysupgrade in APK images.
 USIGN_TOOL="$SRC/staging_dir/host/bin/usign"
@@ -289,7 +305,7 @@ if [ "$REPOSITORY_COUNT" -eq 0 ]; then
   exit 22
 fi
 # Verify official feeds and all same-build local package indexes.
-cat "$ROOTFS_DISTFEEDS" >> "$REPOSITORIES_FILE"
+cat "$OFFICIAL_DISTFEEDS" >> "$REPOSITORIES_FILE"
 
 # apk-tools 3.0.5 creates the database during a transaction. --initdb
 # without a package constraint can return success without persisting an installed
