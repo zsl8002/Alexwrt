@@ -86,8 +86,8 @@ fi
   ttyd coreutils coreutils-base64 coreutils-nohup coreutils-timeout \
   lyaml udns \
   chinadns-ng dns2socks geoview ipt2socks microsocks \
-  shadowsocks-rust shadowsocksr-libev simple-obfs sing-box smartdns \
-  tcping v2ray-geodata v2ray-plugin xray-core
+  shadowsocks-rust simple-obfs sing-box smartdns \
+  tcping v2ray-plugin xray-core
 
 # Configure the target and include PassWall with its x86_64 core/features.
 cp "$ROOT/config/x86_64.config" .config
@@ -100,8 +100,7 @@ make defconfig
 # same-build APK repository without bloating the base firmware root filesystem.
 passwall_bundle_packages=(
   chinadns-ng dns2socks geoview ipt2socks microsocks shadowsocks-rust
-  shadowsocksr-libev simple-obfs sing-box smartdns tcping v2ray-geodata
-  v2ray-plugin xray-core
+  simple-obfs sing-box smartdns tcping v2ray-plugin xray-core
 )
 for package in "${passwall_bundle_packages[@]}"; do
   grep -Eq "^CONFIG_PACKAGE_${package}=[ym]$" .config || {
