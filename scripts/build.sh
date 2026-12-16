@@ -46,24 +46,6 @@ src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-p
 EOF
 ./scripts/feeds update -a
 
-# Pin the official PassWall APK repository key; embed it, never publish it separately.
-PASSWALL_APK_KEY="$ROOT/files/etc/apk/keys/openwrt-passwall-build.pem"
-PASSWALL_APK_KEY_SHA256="52802b143489214e13b78f96599a147a638205cc22d9dd6d71229504e38ddc00"
-test -s "$PASSWALL_APK_KEY"
-actual_passwall_key_sha256="$(sha256sum "$PASSWALL_APK_KEY" | awk '{print $1}')"
-if [ "$actual_passwall_key_sha256" != "$PASSWALL_APK_KEY_SHA256" ]; then
-  echo "PassWall APK repository key changed; review and pin the new upstream key before building." >&2
-  exit 19
-fi
-openssl pkey -pubin -in "$PASSWALL_APK_KEY" -noout
-mkdir -p "$SRC/files/etc/apk/keys" "$SRC/files/etc/apk/repositories.d"
-install -m 0644 "$PASSWALL_APK_KEY" "$SRC/files/etc/apk/keys/openwrt-passwall-build.pem"
-cat > "$SRC/files/etc/apk/repositories.d/passwall.list" <<EOF
-https://master.dl.sourceforge.net/project/openwrt-passwall-build/releases/packages-$SERIES/x86_64/passwall_packages/packages.adb
-https://master.dl.sourceforge.net/project/openwrt-passwall-build/releases/packages-$SERIES/x86_64/passwall_luci/packages.adb
-https://master.dl.sourceforge.net/project/openwrt-passwall-build/releases/packages-$SERIES/x86_64/passwall2/packages.adb
-EOF
-
 # Rust 1.96.1 in the ImmortalWrt 25.12 feed points at a CI LLVM artifact
 # that is no longer hosted (404). Build LLVM from the pinned Rust source instead
 # of relying on expiring rust-lang CI artifacts.
@@ -232,27 +214,19 @@ make -j"$JOBS" V=s
 OUT="$SRC/bin/targets/x86/64"
 test -d "$OUT"
 
-# Validate the actual repository configuration that will be shipped in the target rootfs.
+# Validate the official repository configuration shipped in the target rootfs.
 ROOTFS_DISTFEEDS="$(find "$SRC/build_dir" -type f -path '*/etc/apk/repositories.d/distfeeds.list' -print -quit)"
 if [ -z "$ROOTFS_DISTFEEDS" ]; then
   echo "The target rootfs has no APK distfeeds.list." >&2
   exit 22
 fi
 ROOTFS_DIR="${ROOTFS_DISTFEEDS%/etc/apk/repositories.d/distfeeds.list}"
-ROOTFS_PASSWALL_REPOSITORIES="$ROOTFS_DIR/etc/apk/repositories.d/passwall.list"
-ROOTFS_PASSWALL_KEY="$ROOTFS_DIR/etc/apk/keys/openwrt-passwall-build.pem"
-test -s "$ROOTFS_PASSWALL_REPOSITORIES"
-test -s "$ROOTFS_PASSWALL_KEY"
-cmp -s "$SRC/files/etc/apk/repositories.d/passwall.list" "$ROOTFS_PASSWALL_REPOSITORIES"
-cmp -s "$PASSWALL_APK_KEY" "$ROOTFS_PASSWALL_KEY"
-if grep -Eq '/(passwall2|passwall_packages)/packages\.adb' "$ROOTFS_DISTFEEDS"; then
-  echo "Invalid custom PassWall feeds leaked into official OpenWrt distfeeds.list." >&2
+if grep -Eq '/(passwall2|passwall_packages|passwall_luci)/packages\.adb' "$ROOTFS_DISTFEEDS"; then
+  echo "Custom PassWall source feeds leaked into official OpenWrt distfeeds.list." >&2
   cat "$ROOTFS_DISTFEEDS" >&2
   exit 22
 fi
 OFFICIAL_REPOSITORY_COUNT="$(grep -cEv '^[[:space:]]*(#|$)' "$ROOTFS_DISTFEEDS" || true)"
-PASSWALL_REPOSITORY_COUNT="$(grep -cEv '^[[:space:]]*(#|$)' "$ROOTFS_PASSWALL_REPOSITORIES" || true)"
-test "$PASSWALL_REPOSITORY_COUNT" -eq 3
 
 # Verify that the firmware signing key is trusted by sysupgrade in APK images.
 USIGN_TOOL="$SRC/staging_dir/host/bin/usign"
@@ -296,10 +270,9 @@ cleanup_apk_verification() {
 trap cleanup_apk_verification EXIT
 mkdir -p "$VERIFY_ROOT/etc/apk/keys" "$VERIFY_ROOT/lib/apk/db" "$VERIFY_ROOT/var/cache/apk"
 # Use the same default trust-key location as an installed OpenWrt system.
-# Copy all trust keys from the target image: OpenWrt official, local build, and PassWall.
+# Copy the exact APK trust keys from the target firmware root filesystem.
 cp -a "$ROOTFS_DIR/etc/apk/keys/." "$VERIFY_ROOT/etc/apk/keys/"
 test -s "$VERIFY_ROOT/etc/apk/keys/public-key.pem"
-test -s "$VERIFY_ROOT/etc/apk/keys/openwrt-passwall-build.pem"
 
 : > "$REPOSITORIES_FILE"
 REPOSITORY_COUNT=0
@@ -317,9 +290,8 @@ if [ "$REPOSITORY_COUNT" -eq 0 ]; then
   echo "No APK repository indexes were generated." >&2
   exit 22
 fi
-# Verify the exact official feeds and PassWall feeds shipped in the target image.
+# Verify official feeds and all same-build local package indexes.
 cat "$ROOTFS_DISTFEEDS" >> "$REPOSITORIES_FILE"
-cat "$ROOTFS_PASSWALL_REPOSITORIES" >> "$REPOSITORIES_FILE"
 
 # apk-tools 3.0.5 creates the database during a transaction. --initdb
 # without a package constraint can return success without persisting an installed
@@ -357,10 +329,9 @@ fi
   printf 'APK_PUBLIC_KEY_EMBEDDED_IN_ROOTFS=verified\n'
   printf 'APK_PACKAGE_FILE_SIGNATURES=not-individually-signed\n'
   printf 'APK_PACKAGE_INTEGRITY=covered-by-signed-index-checksums\n'
-  printf 'APK_REPOSITORY_INDEX_SIGNATURES=verified (%s local indexes)\n' "$REPOSITORY_COUNT"
+  printf 'APK_REPOSITORY_INDEX_SIGNATURES=verified (%s same-build local indexes)\n' "$REPOSITORY_COUNT"
   printf 'APK_OFFICIAL_REPOSITORY_INDEXES=verified (%s indexes)\n' "$OFFICIAL_REPOSITORY_COUNT"
-  printf 'PASSWALL_EXTERNAL_REPOSITORY_INDEX_SIGNATURES=verified (%s indexes)\n' "$PASSWALL_REPOSITORY_COUNT"
-  printf 'PASSWALL_APK_TRUST_KEY_EMBEDDED=/etc/apk/keys/openwrt-passwall-build.pem\n'
+  printf 'APK_LOCAL_PASSWALL_REPOSITORY_BUNDLE=verified-and-signed-by-AlexWrt-build-key\n'
   printf 'FIRMWARE_ASSET_NAMING=version-prefixed-release-assets\n'
 } >> "$ROOT/build-metadata/build-info.txt"
 # EXIT trap removes the temporary verification root and repository file.
