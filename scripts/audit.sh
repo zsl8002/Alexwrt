@@ -14,6 +14,7 @@ required_files=(
   scripts/build.sh
   scripts/audit.sh
   patches/0001-base-files-install-usign-key-for-apk-image-verification.patch
+  files/etc/apk/keys/openwrt-passwall-build.pem
   .github/workflows/build.yml
   .github/workflows/publish.yml
 )
@@ -30,6 +31,17 @@ grep -Fq "luci.git;\${IMMORTALWRT_BRANCH}" scripts/build.sh
 grep -Fq "IMMORTALWRT_BRANCH=\"openwrt-\$SERIES\"" scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall2.git' scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git' scripts/build.sh
+# Pin and embed the upstream PassWall APK key; keep custom source feeds out of OpenWrt distfeeds.
+grep -Fq 'PASSWALL_APK_KEY_SHA256="52802b143489214e13b78f96599a147a638205cc22d9dd6d71229504e38ddc00"' scripts/build.sh
+grep -Fq '"$SRC/scripts/config" --disable FEED_passwall2 --disable FEED_passwall_packages' scripts/build.sh
+grep -Fq 'master.dl.sourceforge.net/project/openwrt-passwall-build/releases/packages-$SERIES/x86_64/passwall_packages/packages.adb' scripts/build.sh
+grep -Fq 'master.dl.sourceforge.net/project/openwrt-passwall-build/releases/packages-$SERIES/x86_64/passwall_luci/packages.adb' scripts/build.sh
+grep -Fq 'master.dl.sourceforge.net/project/openwrt-passwall-build/releases/packages-$SERIES/x86_64/passwall2/packages.adb' scripts/build.sh
+grep -Fq 'ROOTFS_PASSWALL_KEY=' scripts/build.sh
+grep -Fq 'APK_OFFICIAL_REPOSITORY_INDEXES=verified' scripts/build.sh
+grep -Fq 'PASSWALL_EXTERNAL_REPOSITORY_INDEX_SIGNATURES=verified' scripts/build.sh
+grep -Fq 'openwrt-passwall-build.pem' scripts/build.sh
+test "$(sha256sum files/etc/apk/keys/openwrt-passwall-build.pem | awk '{print $1}')" = '52802b143489214e13b78f96599a147a638205cc22d9dd6d71229504e38ddc00'
 # Prevent expired rust-lang CI LLVM artifacts from breaking Rust host builds.
 grep -Fq 'RUST_MAKEFILE="feeds/packages/lang/rust/Makefile"' scripts/build.sh
 grep -Fq -- '--set=llvm.download-ci-llvm=true' scripts/build.sh
