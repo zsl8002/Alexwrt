@@ -29,7 +29,6 @@ grep -Fq 'https://github.com/immortalwrt/luci.git' scripts/build.sh
 grep -Fq "packages.git;\${IMMORTALWRT_BRANCH}" scripts/build.sh
 grep -Fq "luci.git;\${IMMORTALWRT_BRANCH}" scripts/build.sh
 grep -Fq "IMMORTALWRT_BRANCH=\"openwrt-\$SERIES\"" scripts/build.sh
-grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git' scripts/build.sh
 grep -Fq 'LEGACY_PASSWALL_CLEANUP=' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal shell source without expanding build variables.
 grep -Fq 'install -m 0755 "$LEGACY_PASSWALL_CLEANUP"' scripts/build.sh
@@ -47,7 +46,7 @@ grep -Fq 'PassWall bundle package was dropped by make defconfig' scripts/build.s
 grep -Fq 'PassWall APK bundle is missing the selected package' scripts/build.sh
 grep -Fq 'passwall_bundle_packages=(' scripts/build.sh
 grep -Fq 'luci-app-passwall-*.apk' scripts/build.sh
-grep -Fq 'PassWall repository archive is missing its' scripts/build.sh
+grep -Fq 'PassWall APK bundle is missing its' scripts/build.sh
 grep -Fq 'The firmware is missing its legacy PassWall feed cleanup hook.' scripts/build.sh
 grep -Fq 'OFFICIAL_DISTFEEDS=' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand.
