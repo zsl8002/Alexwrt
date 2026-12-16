@@ -199,7 +199,7 @@ if ! awk 'index($0, "sudo \"\$APK_TOOL\" --arch x86_64 --root \"\$VERIFY_ROOT\" 
   exit 3
 fi
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
-grep -Fq "install -m 0644 \"\$SRC/public-key.pem\" \"\$VERIFY_ROOT/etc/apk/keys/public-key.pem\"" scripts/build.sh
+grep -Fq 'cp -a "$ROOTFS_DIR/etc/apk/keys/." "$VERIFY_ROOT/etc/apk/keys/"' scripts/build.sh
 grep -Fq "printf 'ndx file://%s/packages.adb\\n' \"\$repository_dir\"" scripts/build.sh
 grep -Fq 'add --initdb --no-network --no-scripts --virtual alexwrt-apk-index-verification' scripts/build.sh
 grep -Fq "test -s \"\$VERIFY_ROOT/lib/apk/db/installed\"" scripts/build.sh
