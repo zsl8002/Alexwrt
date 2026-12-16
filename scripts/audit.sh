@@ -36,7 +36,9 @@ grep -Fq 'LEGACY_PASSWALL_CLEANUP=' scripts/build.sh
 grep -Fq 'install -m 0755 "$LEGACY_PASSWALL_CLEANUP"' scripts/build.sh
 grep -Fq "rm -f /etc/apk/keys/openwrt-passwall-build.pem" files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 grep -Fq 'distfeeds="/etc/apk/repositories.d/distfeeds.list"' files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
-grep -Fq '/passwall_packages/packages\.adbgrep -Fq 'openwrt-passwall-build' files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
+# shellcheck disable=SC2016 # Match literal dollar anchor in the cleanup script.
+grep -Fq '/passwall_packages/packages\.adb$' files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
+grep -Fq 'openwrt-passwall-build' files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 # Keep custom source feeds out of official OpenWrt distfeeds; verify the same-build local bundle.
 # shellcheck disable=SC2016 # Match literal shell source without expanding build variables.
 grep -Fq '"$SRC/scripts/config" --disable FEED_passwall2 --disable FEED_passwall_packages' scripts/build.sh
