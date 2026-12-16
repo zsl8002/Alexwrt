@@ -1,0 +1,9 @@
+#!/bin/sh
+# Remove the obsolete third-party SourceForge PassWall feed and its trust key.
+# The same-build local PassWall bundle is signed with the AlexWrt firmware key.
+legacy_repo="/etc/apk/repositories.d/passwall.list"
+if [ -f "$legacy_repo" ] && grep -q 'openwrt-passwall-build' "$legacy_repo"; then
+  rm -f "$legacy_repo"
+fi
+rm -f /etc/apk/keys/openwrt-passwall-build.pem
+exit 0
