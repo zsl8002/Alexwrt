@@ -37,11 +37,14 @@ OpenWrt 25.12 的 x86 镜像构建使用 usign/ucert 对固件签名，签名数
 ```sh
 mkdir -p /root/alexwrt-passwall-repo
 tar -xzf AlexWrt-PassWall-APK-repositories-25.12.6.tar.gz -C /root/alexwrt-passwall-repo
-cat > /etc/apk/repositories.d/passwall.list <<'EOF'
-ndx file:///root/alexwrt-passwall-repo/x86_64/luci/packages.adb
-ndx file:///root/alexwrt-passwall-repo/x86_64/passwall2/packages.adb
-ndx file:///root/alexwrt-passwall-repo/x86_64/passwall_packages/packages.adb
-EOF
+{
+  find /root/alexwrt-passwall-repo/x86_64 -type f -name packages.adb -print
+  if [ -d /root/alexwrt-passwall-repo/target-packages ]; then
+    find /root/alexwrt-passwall-repo/target-packages -type f -name packages.adb -print
+  fi
+} | sort | while IFS= read -r index; do
+  printf 'ndx file://%s\\n' "$index"
+done > /etc/apk/repositories.d/passwall.list
 apk update
 ```
 
