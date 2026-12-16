@@ -128,6 +128,28 @@ for option in \
   }
 done
 
+# Every explicitly selected PassWall feed package must be built into the local APK bundle.
+for option in \
+  CONFIG_PACKAGE_chinadns-ng=m \
+  CONFIG_PACKAGE_dns2socks=m \
+  CONFIG_PACKAGE_geoview=m \
+  CONFIG_PACKAGE_ipt2socks=m \
+  CONFIG_PACKAGE_microsocks=m \
+  CONFIG_PACKAGE_shadowsocks-rust=m \
+  CONFIG_PACKAGE_shadowsocksr-libev=m \
+  CONFIG_PACKAGE_simple-obfs=m \
+  CONFIG_PACKAGE_sing-box=m \
+  CONFIG_PACKAGE_smartdns=m \
+  CONFIG_PACKAGE_tcping=m \
+  CONFIG_PACKAGE_v2ray-geodata=m \
+  CONFIG_PACKAGE_v2ray-plugin=m \
+  CONFIG_PACKAGE_xray-core=m; do
+  grep -Fqx "$option" config/x86_64.config || {
+    echo "Missing PassWall APK bundle package selection: $option" >&2
+    exit 3
+  }
+done
+
 # The build guarantees signed repository indexes; it does not configure
 # individual APK-file signatures or firmware .ucert signing.
 if grep -Eq '^CONFIG_SIGN_EACH_PACKAGE=|^CONFIG_SIGN_FIRMWARE=' config/x86_64.config; then
