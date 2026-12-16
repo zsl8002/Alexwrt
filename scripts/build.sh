@@ -36,6 +36,12 @@ test -s "$FIRMWARE_KEY_PATCH"
 git apply --check "$FIRMWARE_KEY_PATCH"
 git apply "$FIRMWARE_KEY_PATCH"
 
+# Remove obsolete SourceForge PassWall repositories retained by older AlexWrt images.
+LEGACY_PASSWALL_CLEANUP="$ROOT/files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo"
+test -s "$LEGACY_PASSWALL_CLEANUP"
+mkdir -p "$SRC/files/etc/uci-defaults"
+install -m 0755 "$LEGACY_PASSWALL_CLEANUP" "$SRC/files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo"
+
 # Use only the matching ImmortalWrt package/LuCI feeds and the PassWall feeds.
 # Removing unused upstream feeds avoids stale routing/telephony/video index warnings.
 cat > feeds.conf.default <<EOF
