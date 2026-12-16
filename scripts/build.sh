@@ -426,7 +426,7 @@ optional_archive="$ROOT/build-metadata/AlexWrt-PassWall-APK-repositories-$OPENWR
 REPOSITORY_STAGE="$ROOT/build-metadata/package-repositories"
 mkdir -p "$REPOSITORY_STAGE"
 # The optional repository must contain the exact selected PassWall packages and signed feed indexes.
-for feed in luci passwall2 passwall_packages; do
+for feed in packages luci passwall2 passwall_packages; do
   test -s "$SRC/bin/packages/x86_64/$feed/packages.adb" || {
     echo "Required same-build PassWall feed index is missing: $feed" >&2
     exit 25
