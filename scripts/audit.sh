@@ -70,6 +70,7 @@ grep -Fq 'yamllint -c .yamllint' .github/workflows/build.yml
 # Feed toggles are Kconfig entries; scripts/config is a source directory, not an executable.
 grep -Fq "sed -i '/^CONFIG_FEED_passwall_packages=/d;" scripts/build.sh
 grep -Fq "'# CONFIG_FEED_passwall_packages is not set'" scripts/build.sh
+# shellcheck disable=SC2016 # Match literal shell source; do not expand build variables.
 if grep -Fq '"$SRC/scripts/config" --disable' scripts/build.sh; then
   echo "Do not execute scripts/config: it is a directory in OpenWrt source." >&2
   exit 3
@@ -200,7 +201,7 @@ if grep -Fq -- '--usermode' scripts/build.sh; then
   exit 3
 fi
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand in this audit pattern.
-if ! awk 'index($0, "sudo \"\$APK_TOOL\" --arch x86_64 --root \"\$VERIFY_ROOT\" --no-logfile") {calls++} index($0, "--repositories-file \"\$REPOSITORIES_FILE\" update") {updated=1} END {if (calls != 2 || !updated) exit 1}' scripts/build.sh; then
+if ! awk 'index($0, "sudo \"$APK_TOOL\" --arch x86_64 --root \"$VERIFY_ROOT\" --no-logfile") {calls++} index($0, "--repositories-file \"$REPOSITORIES_FILE\" update") {updated=1} END {if (calls != 2 || !updated) exit 1}' scripts/build.sh; then
   echo "Both APK database initialization and repository update must use the isolated verification root." >&2
   exit 3
 fi
