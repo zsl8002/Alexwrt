@@ -43,6 +43,9 @@ grep -Fq 'openwrt-passwall-build' files/etc/uci-defaults/99-alexwrt-clean-legacy
 grep -Fq 'APK_OFFICIAL_REPOSITORY_INDEXES=verified' scripts/build.sh
 grep -Fq 'APK_LOCAL_PASSWALL_REPOSITORY_BUNDLE=verified-and-signed-by-AlexWrt-build-key' scripts/build.sh
 grep -Fq 'Required same-build PassWall feed index is missing' scripts/build.sh
+grep -Fq 'PassWall bundle package was dropped by make defconfig' scripts/build.sh
+grep -Fq 'PassWall APK bundle is missing the selected package' scripts/build.sh
+grep -Fq 'passwall_bundle_packages=(' scripts/build.sh
 grep -Fq 'luci-app-passwall-*.apk' scripts/build.sh
 grep -Fq 'PassWall repository archive is missing its' scripts/build.sh
 grep -Fq 'The firmware is missing its first-boot custom PassWall feed cleanup.' scripts/build.sh
