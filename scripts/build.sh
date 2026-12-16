@@ -151,7 +151,7 @@ fi
   echo "BUILD_UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo
   echo "[feeds]"
-  for feed in packages luci passwall_packages; do
+  for feed in packages luci; do
     if [ -d "feeds/$feed/.git" ]; then
       printf '%s=%s\n' "$feed" "$(git -C "feeds/$feed" rev-parse HEAD)"
     fi
