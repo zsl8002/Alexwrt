@@ -262,9 +262,4 @@ if grep -RniE --exclude-dir=.git --exclude='audit.sh' 'PassWall2|passwall2' scri
   exit 3
 fi
 
-if grep -RniE --exclude-dir=.git --exclude='audit.sh' 'PassWall2|passwall2' scripts/build.sh config/x86_64.config README.md .github/workflows; then
-  echo "PassWall2 must not be present in the firmware build or release configuration." >&2
-  exit 3
-fi
-
 echo "AlexWrt repository preflight audit passed."
