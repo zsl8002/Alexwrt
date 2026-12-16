@@ -14,6 +14,7 @@ required_files=(
   scripts/build.sh
   scripts/audit.sh
   patches/0001-base-files-install-usign-key-for-apk-image-verification.patch
+  files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
   .github/workflows/build.yml
   .github/workflows/publish.yml
 )
@@ -30,6 +31,10 @@ grep -Fq "luci.git;\${IMMORTALWRT_BRANCH}" scripts/build.sh
 grep -Fq "IMMORTALWRT_BRANCH=\"openwrt-\$SERIES\"" scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall2.git' scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git' scripts/build.sh
+grep -Fq 'LEGACY_PASSWALL_CLEANUP=' scripts/build.sh
+grep -Fq 'install -m 0755 "$LEGACY_PASSWALL_CLEANUP"' scripts/build.sh
+grep -Fq "rm -f /etc/apk/keys/openwrt-passwall-build.pem" files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
+grep -Fq 'openwrt-passwall-build' files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 # Keep custom source feeds out of official OpenWrt distfeeds; verify the same-build local bundle.
 # shellcheck disable=SC2016 # Match literal shell source without expanding build variables.
 grep -Fq '"$SRC/scripts/config" --disable FEED_passwall2 --disable FEED_passwall_packages' scripts/build.sh
