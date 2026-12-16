@@ -67,6 +67,14 @@ grep -Fq -- '--repo "$GITHUB_REPOSITORY"' .github/workflows/publish.yml
 grep -Fq 'line-length: disable' .yamllint
 grep -Fq 'yamllint -c .yamllint' .github/workflows/build.yml
 
+# Feed toggles are Kconfig entries; scripts/config is a source directory, not an executable.
+grep -Fq "sed -i '/^CONFIG_FEED_passwall_packages=/d;" scripts/build.sh
+grep -Fq "'# CONFIG_FEED_passwall_packages is not set'" scripts/build.sh
+if grep -Fq '"$SRC/scripts/config" --disable' scripts/build.sh; then
+  echo "Do not execute scripts/config: it is a directory in OpenWrt source." >&2
+  exit 3
+fi
+
 # Only the selected PassWall package directories may be installed.
 grep -Fq './scripts/feeds install -p passwall_packages' scripts/build.sh
 if grep -Fq './scripts/feeds install -p passwall_packages -a' scripts/build.sh; then
