@@ -38,7 +38,7 @@ jobs:
       - name: Repository and workflow audit
         run: |
           bash scripts/audit.sh
-          shellcheck scripts/audit.sh scripts/build.sh
+          shellcheck scripts/audit.sh scripts/build.sh files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
           yamllint -c .yamllint .github/workflows/*.yml
 
   resolve:
