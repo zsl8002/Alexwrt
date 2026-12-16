@@ -42,13 +42,13 @@ grep -Fq 'openwrt-passwall-build' files/etc/uci-defaults/99-alexwrt-clean-legacy
 # shellcheck disable=SC2016 # Match literal shell source without expanding build variables.
 grep -Fq 'APK_OFFICIAL_REPOSITORY_INDEXES=verified' scripts/build.sh
 grep -Fq 'APK_LOCAL_PASSWALL_REPOSITORY_BUNDLE=verified-and-signed-by-AlexWrt-build-key' scripts/build.sh
-grep -Fq 'Required same-build PassWall feed index is missing' scripts/build.sh
+grep -Fq 'Required same-build APK package index is missing' scripts/build.sh
 grep -Fq 'PassWall bundle package was dropped by make defconfig' scripts/build.sh
 grep -Fq 'PassWall APK bundle is missing the selected package' scripts/build.sh
 grep -Fq 'passwall_bundle_packages=(' scripts/build.sh
 grep -Fq 'luci-app-passwall-*.apk' scripts/build.sh
 grep -Fq 'PassWall repository archive is missing its' scripts/build.sh
-grep -Fq 'The firmware is missing its first-boot custom PassWall feed cleanup.' scripts/build.sh
+grep -Fq 'The firmware is missing its legacy PassWall feed cleanup hook.' scripts/build.sh
 grep -Fq 'OFFICIAL_DISTFEEDS=' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand.
 grep -Fq 'cat "$OFFICIAL_DISTFEEDS" >> "$REPOSITORIES_FILE"' scripts/build.sh
@@ -73,24 +73,22 @@ grep -Fq -- '--repo "$GITHUB_REPOSITORY"' .github/workflows/publish.yml
 grep -Fq 'line-length: disable' .yamllint
 grep -Fq 'yamllint -c .yamllint' .github/workflows/build.yml
 
-# Keep the selected PassWall feed enabled so package Kconfig and its signed APK index are built.
-grep -Fq "CONFIG_FEED_passwall_packages=y" scripts/build.sh
-if grep -Fq "sed -i '/^CONFIG_FEED_passwall_packages=/d;" scripts/build.sh; then
-  echo "The PassWall package feed must not be disabled after feeds install." >&2
+# PassWall runtime packages must use the matching ImmortalWrt packages feed.
+if grep -Eq 'src-git passwall_packages|feeds install -p passwall_packages|CONFIG_FEED_passwall_packages' scripts/build.sh; then
+  echo "Do not configure an empty third-party PassWall binary feed." >&2
   exit 3
 fi
+grep -Fq './scripts/feeds install -p packages' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal shell source; do not expand build variables.
 if grep -Fq '"$SRC/scripts/config" --disable' scripts/build.sh; then
   echo "Do not execute scripts/config: it is a directory in OpenWrt source." >&2
   exit 3
 fi
 
-# Only the selected PassWall package directories may be installed.
-grep -Fq './scripts/feeds install -p passwall_packages' scripts/build.sh
-if grep -Fq './scripts/feeds install -p passwall_packages -a' scripts/build.sh; then
-  echo "Installing every PassWall package is forbidden; install only required package directories." >&2
-  exit 2
-fi
+# Only the selected PassWall package directories may be installed from the packages feed.
+grep -Fq 'chinadns-ng dns2socks geoview ipt2socks microsocks' scripts/build.sh
+grep -Fq 'shadowsocks-rust shadowsocksr-libev simple-obfs sing-box smartdns' scripts/build.sh
+grep -Fq 'tcping v2ray-geodata v2ray-plugin xray-core' scripts/build.sh
 grep -Fq 'chinadns-ng dns2socks geoview ipt2socks microsocks' scripts/build.sh
 grep -Fq 'shadowsocks-rust shadowsocksr-libev simple-obfs sing-box smartdns' scripts/build.sh
 grep -Fq 'tcping v2ray-geodata v2ray-plugin xray-core' scripts/build.sh
@@ -131,7 +129,7 @@ for option in \
   }
 done
 
-# Every explicitly selected PassWall feed package must be built into the local APK bundle.
+# Every explicitly selected PassWall runtime package must be built into the signed local APK bundle.
 for option in \
   CONFIG_PACKAGE_chinadns-ng=m \
   CONFIG_PACKAGE_dns2socks=m \
