@@ -32,6 +32,7 @@ grep -Fq "IMMORTALWRT_BRANCH=\"openwrt-\$SERIES\"" scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall2.git' scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git' scripts/build.sh
 grep -Fq 'LEGACY_PASSWALL_CLEANUP=' scripts/build.sh
+# shellcheck disable=SC2016 # Match literal shell source without expanding build variables.
 grep -Fq 'install -m 0755 "$LEGACY_PASSWALL_CLEANUP"' scripts/build.sh
 grep -Fq "rm -f /etc/apk/keys/openwrt-passwall-build.pem" files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 grep -Fq 'openwrt-passwall-build' files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
