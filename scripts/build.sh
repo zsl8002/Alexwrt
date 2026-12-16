@@ -419,11 +419,26 @@ done
 optional_archive="$ROOT/build-metadata/AlexWrt-PassWall-APK-repositories-$OPENWRT_VERSION.tar.gz"
 REPOSITORY_STAGE="$ROOT/build-metadata/package-repositories"
 mkdir -p "$REPOSITORY_STAGE"
+# The optional repository must contain the exact selected PassWall packages and signed feed indexes.
+for feed in luci passwall2 passwall_packages; do
+  test -s "$SRC/bin/packages/x86_64/$feed/packages.adb" || {
+    echo "Required same-build PassWall feed index is missing: $feed" >&2
+    exit 25
+  }
+done
+test -n "$(find "$SRC/bin/packages/x86_64/luci" -maxdepth 1 -type f -name 'luci-app-passwall-*.apk' -print -quit)"
+test -n "$(find "$SRC/bin/packages/x86_64/passwall2" -maxdepth 1 -type f -name 'luci-app-passwall2-*.apk' -print -quit)"
 cp -a "$SRC/bin/packages/x86_64" "$REPOSITORY_STAGE/"
 if [ -d "$OUT/packages" ]; then
   cp -aL "$OUT/packages" "$REPOSITORY_STAGE/target-packages"
 fi
 tar -czf "$optional_archive" -C "$REPOSITORY_STAGE" .
+for feed in luci passwall2 passwall_packages; do
+  tar -tzf "$optional_archive" | grep -Eq "(^|/)x86_64/$feed/packages\\.adb$" || {
+    echo "PassWall repository archive is missing its $feed index." >&2
+    exit 25
+  }
+done
 rm -rf "$REPOSITORY_STAGE"
 if tar -tzf "$optional_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; then
   echo "Private signing key leaked into optional package archive." >&2
