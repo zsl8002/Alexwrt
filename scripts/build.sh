@@ -47,7 +47,6 @@ install -m 0755 "$LEGACY_PASSWALL_CLEANUP" "$SRC/files/etc/uci-defaults/99-alexw
 cat > feeds.conf.default <<EOF
 src-git packages https://github.com/immortalwrt/packages.git;${IMMORTALWRT_BRANCH}
 src-git luci https://github.com/immortalwrt/luci.git;${IMMORTALWRT_BRANCH}
-src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git
 src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git
 EOF
 ./scripts/feeds update -a
@@ -81,26 +80,24 @@ fi
   luci-proto-ppp luci-proto-ipv6 luci-theme-bootstrap \
   luci-theme-argon luci-app-ttyd luci-app-passwall
 
-# Install shared runtime packages, including PassWall2's HAProxy dependency.
+# Install shared runtime packages required by PassWall.
 ./scripts/feeds install -p packages \
   ttyd coreutils coreutils-base64 coreutils-nohup coreutils-timeout \
-  lyaml haproxy udns
+  lyaml udns
 
-./scripts/feeds install -p passwall2 luci-app-passwall2
-
-# PassWall/PassWall2 feed package directories required by selected defaults.
+# PassWall feed package directories required by the selected core options.
 # Do not use install -a: that registers unrelated proxies and build dependencies.
 ./scripts/feeds install -p passwall_packages \
   chinadns-ng dns2socks geoview ipt2socks microsocks \
   shadowsocks-rust shadowsocksr-libev simple-obfs sing-box smartdns \
   tcping v2ray-geodata v2ray-plugin xray-core
 
-# Configure the target and explicitly select PassWall2's x86_64 core/features.
+# Configure the target and include PassWall with its x86_64 core/features.
 cp "$ROOT/config/x86_64.config" .config
 printf '\nCONFIG_VERSION_NUMBER="%s"\n' "$OPENWRT_VERSION" >> .config
 make defconfig
 # These feeds are built locally; do not advertise them as OpenWrt download-server feeds.
-"$SRC/scripts/config" --disable FEED_passwall2 --disable FEED_passwall_packages
+"$SRC/scripts/config" --disable FEED_passwall_packages
 make defconfig
 if grep -Eq '^CONFIG_FEED_(passwall2|passwall_packages)=y$' .config; then
   echo "Custom PassWall source feeds must not be advertised as official OpenWrt binary feeds." >&2
@@ -119,21 +116,12 @@ required=(
   'CONFIG_PACKAGE_uhttpd-mod-ubus=y'
   'CONFIG_LUCI_LANG_zh_Hans=y'
   'CONFIG_PACKAGE_luci-i18n-base-zh-cn=y'
-  'CONFIG_PACKAGE_luci-i18n-passwall2-zh-cn=y'
-  'CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=m'
+  'CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=y'
   'CONFIG_PACKAGE_luci-theme-argon=y'
   'CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn=y'
   'CONFIG_PACKAGE_ttyd=y'
   'CONFIG_PACKAGE_luci-app-ttyd=y'
-  'CONFIG_PACKAGE_luci-app-passwall2=y'
-  'CONFIG_PACKAGE_luci-app-passwall2_Basic_Core_All=y'
-  'CONFIG_PACKAGE_luci-app-passwall2_Nftables_Transparent_Proxy=y'
-  'CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Haproxy=y'
-  'CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Shadowsocks_Rust_Client=y'
-  'CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_ShadowsocksR_Libev_Client=y'
-  'CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Simple_Obfs=y'
-  'CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_V2ray_Plugin=y'
-  'CONFIG_PACKAGE_luci-app-passwall=m'
+  'CONFIG_PACKAGE_luci-app-passwall=y'
   'CONFIG_USE_APK=y'
   'CONFIG_SIGNED_PACKAGES=y'
   'CONFIG_DOWNLOAD_CHECK_CERTIFICATE=y'
@@ -157,7 +145,7 @@ fi
   echo "BUILD_UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo
   echo "[feeds]"
-  for feed in packages luci passwall2 passwall_packages; do
+  for feed in packages luci passwall_packages; do
     if [ -d "feeds/$feed/.git" ]; then
       printf '%s=%s\n' "$feed" "$(git -C "feeds/$feed" rev-parse HEAD)"
     fi
@@ -435,13 +423,12 @@ for feed in packages luci passwall2 passwall_packages; do
   }
 done
 test -n "$(find "$SRC/bin/packages/x86_64/luci" -maxdepth 1 -type f -name 'luci-app-passwall-*.apk' -print -quit)"
-test -n "$(find "$SRC/bin/packages/x86_64/passwall2" -maxdepth 1 -type f -name 'luci-app-passwall2-*.apk' -print -quit)"
 cp -a "$SRC/bin/packages/x86_64" "$REPOSITORY_STAGE/"
 if [ -d "$OUT/packages" ]; then
   cp -aL "$OUT/packages" "$REPOSITORY_STAGE/target-packages"
 fi
 tar -czf "$optional_archive" -C "$REPOSITORY_STAGE" .
-for feed in luci passwall2 passwall_packages; do
+for feed in luci passwall_packages; do
   tar -tzf "$optional_archive" | grep -Eq "(^|/)x86_64/$feed/packages\\.adb$" || {
     echo "PassWall repository archive is missing its $feed index." >&2
     exit 25
