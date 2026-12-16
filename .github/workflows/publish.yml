@@ -135,7 +135,7 @@ jobs:
           # AlexWrt $VERSION — x86_64 / PVE
 
           Source: official OpenWrt stable tag v$VERSION.
-          Included: LuCI zh-cn, Argon, TTYD, PassWall2.
+          Included: LuCI zh-cn, Argon, TTYD, PassWall.
           Optional: PassWall package with its same-build APK repository bundle (signed indexes).
 
           Firmware ucert signatures are embedded in the firmware and verified during the build.
