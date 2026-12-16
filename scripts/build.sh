@@ -100,7 +100,7 @@ make defconfig
 # These feeds are built locally; do not advertise them as OpenWrt download-server feeds.
 "$SRC/scripts/config" --disable FEED_passwall_packages
 make defconfig
-if grep -Eq '^CONFIG_FEED_passwall_packages=y
+if grep -Eq '^CONFIG_FEED_passwall_packages=y$' .config; then
   echo "Custom PassWall source feeds must not be advertised as official OpenWrt binary feeds." >&2
   exit 20
 fi
