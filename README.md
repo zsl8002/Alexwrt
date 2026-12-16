@@ -43,7 +43,7 @@ tar -xzf AlexWrt-PassWall-APK-repositories-25.12.6.tar.gz -C /root/alexwrt-passw
     find /root/alexwrt-passwall-repo/target-packages -type f -name packages.adb -print
   fi
 } | sort | while IFS= read -r index; do
-  printf 'ndx file://%s\\n' "$index"
+  printf 'ndx file://%s\n' "$index"
 done > /etc/apk/repositories.d/passwall.list
 apk update
 ```
