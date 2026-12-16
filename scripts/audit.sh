@@ -264,6 +264,7 @@ fi
 
 bash -n scripts/build.sh
 bash -n scripts/audit.sh
+sh -n files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 git diff --check
 
 echo "AlexWrt repository preflight audit passed."
