@@ -212,6 +212,7 @@ grep -Fq "! -name '*.ucert'" scripts/build.sh
 grep -Fq 'No standalone certificate/public-key assets are allowed in Release.' .github/workflows/build.yml
 grep -Fq 'No standalone certificate/public-key assets are allowed in Release.' .github/workflows/publish.yml
 grep -Fq 'find build-metadata/release -maxdepth 1 -type f -print0 | sort -z' .github/workflows/build.yml
+# shellcheck disable=SC2016 # Match literal workflow shell syntax; do not expand $file.
 grep -Fq 'files+=("$file")' .github/workflows/publish.yml
 grep -Fq 'GitHub Release 和构建附件不单独提供' README.md
 if grep -Eq 'AlexWrt-(APK|Firmware)-.*public-key|AlexWrt-.*\.ucert' .github/workflows/build.yml .github/workflows/publish.yml; then
