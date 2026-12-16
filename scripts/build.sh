@@ -42,12 +42,12 @@ test -s "$LEGACY_PASSWALL_CLEANUP"
 mkdir -p "$SRC/files/etc/uci-defaults"
 install -m 0755 "$LEGACY_PASSWALL_CLEANUP" "$SRC/files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo"
 
-# Use only the matching ImmortalWrt package/LuCI feeds and the PassWall feeds.
-# Removing unused upstream feeds avoids stale routing/telephony/video index warnings.
+# Use only the matching ImmortalWrt package and LuCI feeds.
+# PassWall runtime/core packages are supplied by the matching packages feed;
+# do not register an empty third-party binary feed in firmware repositories.
 cat > feeds.conf.default <<EOF
 src-git packages https://github.com/immortalwrt/packages.git;${IMMORTALWRT_BRANCH}
 src-git luci https://github.com/immortalwrt/luci.git;${IMMORTALWRT_BRANCH}
-src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git
 EOF
 ./scripts/feeds update -a
 
@@ -80,15 +80,11 @@ fi
   luci-proto-ppp luci-proto-ipv6 luci-theme-bootstrap \
   luci-theme-argon luci-app-ttyd luci-app-passwall
 
-# Install shared runtime packages required by PassWall.
+# Install shared runtime and PassWall core packages from the matching packages feed.
+# Install only selected package directories; do not register unrelated proxies.
 ./scripts/feeds install -p packages \
   ttyd coreutils coreutils-base64 coreutils-nohup coreutils-timeout \
-  lyaml udns
-
-
-# PassWall feed package directories required by the selected core options.
-# Do not use install -a: that registers unrelated proxies and build dependencies.
-./scripts/feeds install -p passwall_packages \
+  lyaml udns \
   chinadns-ng dns2socks geoview ipt2socks microsocks \
   shadowsocks-rust shadowsocksr-libev simple-obfs sing-box smartdns \
   tcping v2ray-geodata v2ray-plugin xray-core
@@ -97,13 +93,8 @@ fi
 cp "$ROOT/config/x86_64.config" .config
 printf '\nCONFIG_VERSION_NUMBER="%s"\n' "$OPENWRT_VERSION" >> .config
 make defconfig
-# The PassWall feed must remain enabled so its package Kconfig entries and APK index
-# are generated. Its temporary distfeeds entry is removed by the installed first-boot
-# cleanup script, while build-time verification filters it from official repositories.
-if ! grep -Fqx 'CONFIG_FEED_passwall_packages=y' .config; then
-  echo "The selected PassWall package feed is not enabled after make defconfig." >&2
-  exit 20
-fi
+# PassWall runtime packages are provided by the selected ImmortalWrt packages feed.
+# No third-party PassWall binary feed is enabled or advertised in the firmware.
 
 # These feed packages are intentionally modules: compile them into the signed
 # same-build APK repository without bloating the base firmware root filesystem.
@@ -232,27 +223,21 @@ if [ -z "$ROOTFS_DISTFEEDS" ]; then
   exit 22
 fi
 ROOTFS_DIR="${ROOTFS_DISTFEEDS%/etc/apk/repositories.d/distfeeds.list}"
-# The enabled PassWall feed is expected in the build-time distfeeds file.
-# Verify the first-boot cleanup is present so end users only retain official feeds.
+# Retain a first-boot cleanup hook for users upgrading from older AlexWrt images.
+# The current firmware must advertise only the official OpenWrt repositories.
 ROOTFS_CLEANUP_SCRIPT="$ROOTFS_DIR/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo"
 if [ ! -s "$ROOTFS_CLEANUP_SCRIPT" ] ||
    ! grep -Fq 'passwall_packages' "$ROOTFS_CLEANUP_SCRIPT" ||
    ! grep -Fq 'distfeeds=' "$ROOTFS_CLEANUP_SCRIPT"; then
-  echo "The firmware is missing its first-boot custom PassWall feed cleanup." >&2
+  echo "The firmware is missing its legacy PassWall feed cleanup hook." >&2
   exit 22
 fi
-if ! grep -Eq '/passwall_packages/packages\.adb' "$ROOTFS_DISTFEEDS"; then
-  echo "The enabled PassWall feed is missing from the generated distfeeds file." >&2
+if grep -Eq '/(passwall_packages|passwall_luci)/packages\.adb' "$ROOTFS_DISTFEEDS"; then
+  echo "A third-party PassWall binary feed leaked into the firmware distfeeds." >&2
   exit 22
 fi
-if grep -Eq '/passwall_luci/packages\.adb' "$ROOTFS_DISTFEEDS"; then
-  echo "Unexpected passwall_luci feed found in the firmware distfeeds." >&2
-  exit 22
-fi
-# The custom PassWall feed is verified from the same-build local index below,
-# not as an official download-server repository.
 OFFICIAL_DISTFEEDS="$ROOT/build-metadata/official-distfeeds.list"
-grep -Ev '/(passwall_packages|passwall_luci)/packages\.adb' "$ROOTFS_DISTFEEDS" > "$OFFICIAL_DISTFEEDS"
+cp "$ROOTFS_DISTFEEDS" "$OFFICIAL_DISTFEEDS"
 test -s "$OFFICIAL_DISTFEEDS"
 OFFICIAL_REPOSITORY_COUNT="$(grep -cEv '^[[:space:]]*(#|$)' "$OFFICIAL_DISTFEEDS" || true)"
 
@@ -447,15 +432,16 @@ done
 optional_archive="$ROOT/build-metadata/AlexWrt-PassWall-APK-repositories-$OPENWRT_VERSION.tar.gz"
 REPOSITORY_STAGE="$ROOT/build-metadata/package-repositories"
 mkdir -p "$REPOSITORY_STAGE"
-# The optional repository must contain the exact selected PassWall packages and signed feed indexes.
-for feed in packages luci passwall_packages; do
+# The same-build bundle contains the actual signed OpenWrt feed indexes.
+# PassWall's LuCI app is in luci; its selected runtime/core packages are in packages.
+for feed in packages luci; do
   test -s "$SRC/bin/packages/x86_64/$feed/packages.adb" || {
-    echo "Required same-build PassWall feed index is missing: $feed" >&2
+    echo "Required same-build APK package index is missing: $feed" >&2
     exit 25
   }
 done
 for package in "${passwall_bundle_packages[@]}"; do
-  find "$SRC/bin/packages/x86_64/passwall_packages" -maxdepth 1 -type f \
+  find "$SRC/bin/packages/x86_64/packages" -maxdepth 1 -type f \
     -name "${package}-*.apk" -print -quit | grep -q . || {
       echo "PassWall APK bundle is missing the selected package: $package" >&2
       exit 25
@@ -467,9 +453,9 @@ if [ -d "$OUT/packages" ]; then
   cp -aL "$OUT/packages" "$REPOSITORY_STAGE/target-packages"
 fi
 tar -czf "$optional_archive" -C "$REPOSITORY_STAGE" .
-for feed in luci passwall_packages; do
+for feed in packages luci; do
   tar -tzf "$optional_archive" | grep -Eq "(^|/)x86_64/$feed/packages\\.adb$" || {
-    echo "PassWall repository archive is missing its $feed index." >&2
+    echo "PassWall APK bundle is missing its $feed index." >&2
     exit 25
   }
 done
