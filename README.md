@@ -30,6 +30,23 @@ OpenWrt 25.12 的 x86 镜像构建使用 usign/ucert 对固件签名，签名数
 - `*-sysupgrade.img.gz`：x86 sysupgrade 使用的 combined 磁盘镜像副本；不是 tar 包。升级前必须备份配置，并确认目标磁盘布局及 BIOS/UEFI 启动方式。
 - PassWall/PassWall2 同次构建 APK 软件仓库（含依赖和目标内核包，由固件内置的 AlexWrt APK 公钥验证）、构建清单、完整构建日志（Artifact 与 Release 均提供）、SHA256SUMS；公钥内置于固件，不单独发布。
 
+### 使用同次构建的 PassWall APK 仓库
+
+固件默认不启用第三方 PassWall 远程软件源，避免其签名异常或源不可用影响官方软件包更新。需要安装可选 PassWall，或更新 PassWall/PassWall2 时，使用与当前固件版本完全匹配的 `AlexWrt-PassWall-APK-repositories-版本号.tar.gz`：
+
+```sh
+mkdir -p /root/alexwrt-passwall-repo
+tar -xzf AlexWrt-PassWall-APK-repositories-25.12.6.tar.gz -C /root/alexwrt-passwall-repo
+cat > /etc/apk/repositories.d/passwall.list <<'EOF'
+ndx file:///root/alexwrt-passwall-repo/x86_64/luci/packages.adb
+ndx file:///root/alexwrt-passwall-repo/x86_64/passwall2/packages.adb
+ndx file:///root/alexwrt-passwall-repo/x86_64/passwall_packages/packages.adb
+EOF
+apk update
+```
+
+将示例文件名中的版本号替换为当前固件版本。仓库索引由该固件同次构建的 APK 私钥签名，验证公钥已内置在固件中；不要混用其他版本或其他构建批次的仓库包。未配置本地 PassWall 仓库时，`apk update` / `apk upgrade` 只使用固件配置的官方 OpenWrt 软件源。
+
 ## 触发构建
 
 GitHub Actions → **AlexWrt Build** → Run workflow。留空 OpenWrt tag 即自动选取最新正式稳定版；也可输入明确的正式标签（例如 `v25.12.6`）。
