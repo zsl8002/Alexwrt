@@ -86,7 +86,7 @@ fi
 
 # Only the selected PassWall package directories may be installed from the packages feed.
 grep -Fq 'chinadns-ng dns2socks geoview ipt2socks microsocks' scripts/build.sh
-grep -Fq 'shadowsocks-rust shadowsocksr-libev simple-obfs sing-box smartdns' scripts/build.sh
+grep -Fq 'shadowsocks-rust simple-obfs sing-box smartdns' scripts/build.sh
 grep -Fq 'tcping v2ray-geodata v2ray-plugin xray-core' scripts/build.sh
 grep -Fq 'chinadns-ng dns2socks geoview ipt2socks microsocks' scripts/build.sh
 grep -Fq 'shadowsocks-rust shadowsocksr-libev simple-obfs sing-box smartdns' scripts/build.sh
@@ -136,12 +136,10 @@ for option in \
   CONFIG_PACKAGE_ipt2socks=m \
   CONFIG_PACKAGE_microsocks=m \
   CONFIG_PACKAGE_shadowsocks-rust=m \
-  CONFIG_PACKAGE_shadowsocksr-libev=m \
   CONFIG_PACKAGE_simple-obfs=m \
   CONFIG_PACKAGE_sing-box=m \
   CONFIG_PACKAGE_smartdns=m \
   CONFIG_PACKAGE_tcping=m \
-  CONFIG_PACKAGE_v2ray-geodata=m \
   CONFIG_PACKAGE_v2ray-plugin=m \
   CONFIG_PACKAGE_xray-core=m; do
   grep -Fqx "$option" config/x86_64.config || {
