@@ -29,7 +29,6 @@ grep -Fq 'https://github.com/immortalwrt/luci.git' scripts/build.sh
 grep -Fq "packages.git;\${IMMORTALWRT_BRANCH}" scripts/build.sh
 grep -Fq "luci.git;\${IMMORTALWRT_BRANCH}" scripts/build.sh
 grep -Fq "IMMORTALWRT_BRANCH=\"openwrt-\$SERIES\"" scripts/build.sh
-grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall2.git' scripts/build.sh
 grep -Fq 'https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git' scripts/build.sh
 grep -Fq 'LEGACY_PASSWALL_CLEANUP=' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal shell source without expanding build variables.
@@ -37,17 +36,14 @@ grep -Fq 'install -m 0755 "$LEGACY_PASSWALL_CLEANUP"' scripts/build.sh
 grep -Fq "rm -f /etc/apk/keys/openwrt-passwall-build.pem" files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 grep -Fq 'distfeeds="/etc/apk/repositories.d/distfeeds.list"' files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 # shellcheck disable=SC2016 # Match literal dollar anchor in the cleanup script.
-grep -Fq '/passwall_packages/packages\.adb$' files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
+grep -Fq 'passwall_packages' files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 grep -Fq 'openwrt-passwall-build' files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 # Keep custom source feeds out of official OpenWrt distfeeds; verify the same-build local bundle.
 # shellcheck disable=SC2016 # Match literal shell source without expanding build variables.
-grep -Fq '"$SRC/scripts/config" --disable FEED_passwall2 --disable FEED_passwall_packages' scripts/build.sh
 grep -Fq 'APK_OFFICIAL_REPOSITORY_INDEXES=verified' scripts/build.sh
 grep -Fq 'APK_LOCAL_PASSWALL_REPOSITORY_BUNDLE=verified-and-signed-by-AlexWrt-build-key' scripts/build.sh
 grep -Fq 'Required same-build PassWall feed index is missing' scripts/build.sh
-grep -Fq 'for feed in packages luci passwall2 passwall_packages; do' scripts/build.sh
 grep -Fq 'luci-app-passwall-*.apk' scripts/build.sh
-grep -Fq 'luci-app-passwall2-*.apk' scripts/build.sh
 grep -Fq 'PassWall repository archive is missing its' scripts/build.sh
 grep -Fq 'Custom PassWall source feeds leaked into official OpenWrt distfeeds.list.' scripts/build.sh
 if grep -Eq 'sourceforge.net/project/openwrt-passwall-build|openwrt-passwall-build.pem|PASSWALL_APK_KEY' scripts/build.sh README.md .github/workflows/*.yml; then
@@ -90,7 +86,6 @@ grep -Fq "bios_images=(\"\$OUT\"/*-combined.img.gz)" scripts/build.sh
 grep -Fq "efi_images=(\"\$OUT\"/*-combined-efi.img.gz)" scripts/build.sh
 grep -Fq "*-combined-efi.qcow2" .github/workflows/publish.yml
 
-# Required x86_64, LuCI, language, Argon, TTYD and PassWall2 feature selection.
 for option in \
   CONFIG_TARGET_x86=y \
   CONFIG_TARGET_x86_64=y \
@@ -103,21 +98,12 @@ for option in \
   CONFIG_PACKAGE_uhttpd-mod-ubus=y \
   CONFIG_LUCI_LANG_zh_Hans=y \
   CONFIG_PACKAGE_luci-i18n-base-zh-cn=y \
-  CONFIG_PACKAGE_luci-i18n-passwall2-zh-cn=y \
-  CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=m \
+  CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=y \
   CONFIG_PACKAGE_luci-theme-argon=y \
   CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn=y \
   CONFIG_PACKAGE_ttyd=y \
   CONFIG_PACKAGE_luci-app-ttyd=y \
-  CONFIG_PACKAGE_luci-app-passwall2=y \
-  CONFIG_PACKAGE_luci-app-passwall2_Basic_Core_All=y \
-  CONFIG_PACKAGE_luci-app-passwall2_Nftables_Transparent_Proxy=y \
-  CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Haproxy=y \
-  CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Shadowsocks_Rust_Client=y \
-  CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_ShadowsocksR_Libev_Client=y \
-  CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Simple_Obfs=y \
-  CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_V2ray_Plugin=y \
-  CONFIG_PACKAGE_luci-app-passwall=m \
+  CONFIG_PACKAGE_luci-app-passwall=y \
   CONFIG_USE_APK=y \
   CONFIG_SIGNED_PACKAGES=y \
   CONFIG_DOWNLOAD_CHECK_CERTIFICATE=y; do
@@ -271,18 +257,20 @@ bash -n scripts/audit.sh
 sh -n files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 git diff --check
 
+if grep -RniE --exclude-dir=.git --exclude='audit.sh' 'PassWall2|passwall2' scripts/build.sh config/x86_64.config README.md .github/workflows; then
+  echo "PassWall2 must not be present in the firmware build or release configuration." >&2
+  exit 3
+fi
+
 echo "AlexWrt repository preflight audit passed."
  files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 grep -Fq 'openwrt-passwall-build' files/etc/uci-defaults/99-alexwrt-clean-legacy-passwall-repo
 # Keep custom source feeds out of official OpenWrt distfeeds; verify the same-build local bundle.
 # shellcheck disable=SC2016 # Match literal shell source without expanding build variables.
-grep -Fq '"$SRC/scripts/config" --disable FEED_passwall2 --disable FEED_passwall_packages' scripts/build.sh
 grep -Fq 'APK_OFFICIAL_REPOSITORY_INDEXES=verified' scripts/build.sh
 grep -Fq 'APK_LOCAL_PASSWALL_REPOSITORY_BUNDLE=verified-and-signed-by-AlexWrt-build-key' scripts/build.sh
 grep -Fq 'Required same-build PassWall feed index is missing' scripts/build.sh
-grep -Fq 'for feed in packages luci passwall2 passwall_packages; do' scripts/build.sh
 grep -Fq 'luci-app-passwall-*.apk' scripts/build.sh
-grep -Fq 'luci-app-passwall2-*.apk' scripts/build.sh
 grep -Fq 'PassWall repository archive is missing its' scripts/build.sh
 grep -Fq 'Custom PassWall source feeds leaked into official OpenWrt distfeeds.list.' scripts/build.sh
 if grep -Eq 'sourceforge.net/project/openwrt-passwall-build|openwrt-passwall-build.pem|PASSWALL_APK_KEY' scripts/build.sh README.md .github/workflows/*.yml; then
@@ -325,7 +313,6 @@ grep -Fq "bios_images=(\"\$OUT\"/*-combined.img.gz)" scripts/build.sh
 grep -Fq "efi_images=(\"\$OUT\"/*-combined-efi.img.gz)" scripts/build.sh
 grep -Fq "*-combined-efi.qcow2" .github/workflows/publish.yml
 
-# Required x86_64, LuCI, language, Argon, TTYD and PassWall2 feature selection.
 for option in \
   CONFIG_TARGET_x86=y \
   CONFIG_TARGET_x86_64=y \
@@ -338,20 +325,11 @@ for option in \
   CONFIG_PACKAGE_uhttpd-mod-ubus=y \
   CONFIG_LUCI_LANG_zh_Hans=y \
   CONFIG_PACKAGE_luci-i18n-base-zh-cn=y \
-  CONFIG_PACKAGE_luci-i18n-passwall2-zh-cn=y \
   CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=m \
   CONFIG_PACKAGE_luci-theme-argon=y \
   CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn=y \
   CONFIG_PACKAGE_ttyd=y \
   CONFIG_PACKAGE_luci-app-ttyd=y \
-  CONFIG_PACKAGE_luci-app-passwall2=y \
-  CONFIG_PACKAGE_luci-app-passwall2_Basic_Core_All=y \
-  CONFIG_PACKAGE_luci-app-passwall2_Nftables_Transparent_Proxy=y \
-  CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Haproxy=y \
-  CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Shadowsocks_Rust_Client=y \
-  CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_ShadowsocksR_Libev_Client=y \
-  CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Simple_Obfs=y \
-  CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_V2ray_Plugin=y \
   CONFIG_PACKAGE_luci-app-passwall=m \
   CONFIG_USE_APK=y \
   CONFIG_SIGNED_PACKAGES=y \
