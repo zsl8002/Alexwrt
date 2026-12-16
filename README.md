@@ -16,7 +16,11 @@
 
 ## 签名与校验
 
-不在仓库中保存或提交任何私钥。构建流程验证所选 OpenWrt 正式 Release / 标签信息，并为全部发行附件生成 SHA-256 校验文件。启用 OpenWrt 25.12.6 支持的 APK 软件源索引签名：`CONFIG_USE_APK=y`、`CONFIG_SIGNED_PACKAGES=y`。当前 v25.12.6 标签捆绑的 APK 3.0.5 支持签名仓库索引，但不支持单个 APK 文件的独立签名；因此本项目不伪造逐包签名配置，也不回移未经验证的 APK 工具改动。工作流会从所选稳定版源码动态读取 APK 工具版本，未来稳定版仍只承诺实际验证通过的索引签名能力。签名索引包含软件包校验值，构建后使用同一公钥执行本地 `apk update`，验证所有软件源索引签名。公钥随固件安装到 `/etc/apk/keys/`，并作为独立公钥文件随 Release 发布。私钥不写入仓库、不上传 Artifact，也不配置为长期 GitHub Secret。项目自己的仓库验证与安装步骤不使用 `--allow-untrusted`；OpenWrt 25.12.6 上游构建系统在生成索引时会用该选项收录尚未逐包签名的 APK 文件，但索引本身由构建密钥签名，客户端按索引签名及其中的包校验值验证完整性。PassWall/PassWall2 同次构建的 APK 仓库压缩包必须与同一次构建的固件配套使用，不同构建的临时签名密钥不保证互相兼容。固件镜像和全部发行附件提供 SHA-256 校验。OpenWrt 25.12 的 x86 镜像构建会使用独立的 usign/ucert 构建密钥签名。为避免并行 Make 下镜像任务先于 base-files 密钥初始化而静默跳过签名，构建流程先执行 `make tools/install`，提前生成并验证 `key-build` / `key-build.ucert`，然后才启动并行固件编译。本项目逐一通过 `fwtool` 提取镜像内嵌证书，并按设备端 sysupgrade 的校验路径使用 `ucert -V` 验证 BIOS/UEFI combined 镜像签名；对应 usign 公钥安装到固件的 `/etc/opkg/keys/`，使 sysupgrade 的 `fwtool_check_signature()` 能实际验证签名，而不是因缺少信任公钥而静默跳过。此处的 usign 固件信任密钥与 APK 软件源的 PEM 公钥是两套不同密钥，Release 分别提供；只公开公钥，不公开私钥。QCOW2 是从已签名的 combined 镜像转换而来，下载完整性仍通过 SHA256SUMS 校验。
+不在仓库中保存或提交任何私钥。构建流程验证所选 OpenWrt 正式 Release / 标签信息，并为全部发行附件生成 SHA-256 校验文件。启用 OpenWrt 25.12.6 支持的 APK 软件源索引签名：`CONFIG_USE_APK=y`、`CONFIG_SIGNED_PACKAGES=y`。当前 v25.12.6 标签捆绑的 APK 3.0.5 支持签名仓库索引，但不支持单个 APK 文件的独立签名；因此本项目不伪造逐包签名配置，也不回移未经验证的 APK 工具改动。工作流会从所选稳定版源码动态读取 APK 工具版本，未来稳定版仍只承诺实际验证通过的索引签名能力。签名索引包含软件包校验值，构建后使用同一公钥执行本地 `apk update`，验证所有软件源索引签名。APK 公钥内置于固件的 `/etc/apk/keys/`，固件 usign 信任公钥内置于 `/etc/opkg/keys/`；两者是不同用途的密钥。PassWall/PassWall2 同次构建的 APK 仓库压缩包必须与同一次构建的固件配套使用，不同构建的临时签名密钥不保证互相兼容。
+
+OpenWrt 25.12 的 x86 镜像构建使用 usign/ucert 对固件签名，签名数据直接嵌入 combined 镜像。为避免并行 Make 下镜像任务先于 base-files 密钥初始化而静默跳过签名，构建流程先执行 `make tools/install`，提前生成并验证 `key-build` / `key-build.ucert`，然后才启动并行固件编译。构建阶段逐一通过 `fwtool` 临时提取镜像内嵌的 ucert 签名，并按设备端 sysupgrade 的校验路径使用 `ucert -V` 验证；提取出的 `.ucert` 文件仅用于构建期间验证，不会复制到 Release。对应 usign 公钥已安装在固件的 `/etc/opkg/keys/`，使 sysupgrade 的 `fwtool_check_signature()` 能实际验证签名，而不是因缺少信任公钥而静默跳过。
+
+**不发布独立证书文件**：GitHub Release 和构建附件不单独提供 APK PEM 公钥、固件 usign 公钥或 `.ucert` sidecar。公钥和固件签名均保留在固件内部，用户无需手动导入证书。签名私钥仅在本次构建工作区内生成和使用，不写入仓库、不放入固件、不上传构建 Artifact 或 Release。QCOW2 是从已签名的 combined 镜像转换而来，下载完整性仍通过 SHA256SUMS 校验。
 
 ## 发行文件
 
@@ -24,7 +28,7 @@
 - `*-combined-efi.img.gz` / `*-combined.img.gz`：磁盘镜像（UEFI / BIOS）。
 - `*.qcow2`：由对应官方 raw combined 镜像转换。
 - `*-sysupgrade.img.gz`：x86 sysupgrade 使用的 combined 磁盘镜像副本；不是 tar 包。升级前必须备份配置，并确认目标磁盘布局及 BIOS/UEFI 启动方式。
-- PassWall/PassWall2 同次构建 APK 软件仓库（含依赖和目标内核包）、对应 APK 公钥、构建清单、完整构建日志（Artifact 与 Release 均提供）、SHA256SUMS。
+- PassWall/PassWall2 同次构建 APK 软件仓库（含依赖和目标内核包，索引已签名）、构建清单、完整构建日志（Artifact 与 Release 均提供）、SHA256SUMS；公钥内置于固件，不单独发布。
 
 ## 触发构建
 

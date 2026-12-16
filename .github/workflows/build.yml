@@ -145,9 +145,24 @@ jobs:
           files are x86 combined disk images; verify BIOS/UEFI and partition layout
           before upgrading an existing installation.
 
-          Verify downloads with SHA256SUMS.
+          Firmware ucert signatures are embedded in the firmware and verified during the build.
+          The firmware trust key is embedded under /etc/opkg/keys; the APK repository key is
+          embedded under /etc/apk/keys. No standalone certificate/public-key files are distributed.
+          Verify all release assets with SHA256SUMS.
           EOF
-          mapfile -d "" files < <(find build-metadata/release -maxdepth 1 -type f ! -iname "sha256sums" -print0 | sort -z)
+          test -s build-metadata/release/SHA256SUMS
+          test -s build-metadata/release/FILES.txt
+          (
+            cd build-metadata/release
+            sha256sum --check SHA256SUMS
+          )
+          if find build-metadata/release -maxdepth 1 -type f \
+            \( -name '*.ucert' -o -name '*.pub' -o -name '*.pem' -o -name '*.crt' -o -name '*.cer' -o -iname '*public-key*' \) \
+            -print -quit | grep -q .; then
+            echo "No standalone certificate/public-key assets are allowed in Release." >&2
+            exit 1
+          fi
+          mapfile -d "" files < <(find build-metadata/release -maxdepth 1 -type f -print0 | sort -z)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "No release assets found." >&2
             exit 1

@@ -345,10 +345,8 @@ for image in "${images[@]}"; do
   }
   cp -- "$image" "$versioned_image"
   cp -- "$image" "${versioned_base}-sysupgrade.img.gz"
-  if [ -f "${image}.ucert" ]; then
-    cp -- "${image}.ucert" "${versioned_image}.ucert"
-    cp -- "${image}.ucert" "${versioned_base}-sysupgrade.img.gz.ucert"
-  fi
+  # The signature remains embedded in each firmware image; the extracted .ucert
+  # file is used only for local verification and is never copied as a release asset.
   tmp_fw="${versioned_base}.fwtool.tmp"
   tmp_img="${versioned_base}.raw.tmp"
   # Strip both fwtool trailer chunks in place. fwtool extracts only one chunk
@@ -393,14 +391,13 @@ if tar -tzf "$optional_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; 
   echo "Private signing key leaked into optional package archive." >&2
   exit 25
 fi
-install -m 0644 "$SRC/public-key.pem" "$ROOT/build-metadata/AlexWrt-APK-public-key-$OPENWRT_VERSION.pem"
-install -m 0644 "$SRC/key-build.pub" "$ROOT/build-metadata/AlexWrt-Firmware-usign-public-key-$OPENWRT_VERSION.pub"
+# Trust keys remain embedded in the target root filesystem; do not export them as standalone assets.
 
 mkdir -p "$ROOT/build-metadata/firmware"
 # Publish version-prefixed firmware images only; retain upstream originals in OUT.
 find "$OUT" -mindepth 1 -maxdepth 1 -type f \
   ! -name 'openwrt-x86-64-generic-*.img.gz' \
-  ! -name 'openwrt-x86-64-generic-*.img.gz.ucert' \
+  ! -name '*.ucert' \
   ! -iname 'sha256sums' \
   -exec cp -a -t "$ROOT/build-metadata/firmware" -- {} +
 cp "$ROOT/build-metadata/build-info.txt" "$ROOT/build-metadata/firmware/"
@@ -417,8 +414,7 @@ cp "$ROOT/build-metadata/build-info.txt" "$ROOT/build-metadata/firmware/"
 mkdir -p "$ROOT/build-metadata/release"
 cp -a "$ROOT/build-metadata/firmware/." "$ROOT/build-metadata/release/"
 cp "$ROOT/build-metadata/build-info.txt" "$ROOT/build-metadata/release/"
-cp "$ROOT/build-metadata/AlexWrt-APK-public-key-$OPENWRT_VERSION.pem" "$ROOT/build-metadata/release/"
-cp "$ROOT/build-metadata/AlexWrt-Firmware-usign-public-key-$OPENWRT_VERSION.pub" "$ROOT/build-metadata/release/"
+# Release contains signed firmware images and the signed APK repository bundle, not standalone trust files.
 cp "$optional_archive" "$ROOT/build-metadata/release/"
 cp "$ROOT/build-metadata/build.log" "$ROOT/build-metadata/release/"
 

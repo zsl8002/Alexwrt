@@ -71,9 +71,12 @@ jobs:
           grep -Fqx "FILES.txt" FILES.txt
           sha256sum --check SHA256SUMS
 
-          test -s "AlexWrt-APK-public-key-$VERSION.pem"
-          openssl pkey -pubin -in "AlexWrt-APK-public-key-$VERSION.pem" -noout
-          test -s "AlexWrt-Firmware-usign-public-key-$VERSION.pub"
+          if find . -maxdepth 1 -type f \
+            \( -name '*.ucert' -o -name '*.pub' -o -name '*.pem' -o -name '*.crt' -o -name '*.cer' -o -iname '*public-key*' \) \
+            -print -quit | grep -q .; then
+            echo "No standalone certificate/public-key assets are allowed in Release." >&2
+            exit 1
+          fi
 
           grep -Fqx "OPENWRT_VERSION=$VERSION" build-info.txt
           grep -Eq '^APK_TOOL_VERSION=[0-9]+\.[0-9]+\.[0-9]+$' build-info.txt
@@ -91,8 +94,11 @@ jobs:
           test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-efi.qcow2" -print -quit)"
           test -n "$(find . -maxdepth 1 -type f -name "openwrt-$VERSION-*-combined-sysupgrade.img.gz" -print -quit)"
 
-          ucert_count="$(find . -maxdepth 1 -type f \( -name "openwrt-$VERSION-*-combined.img.gz.ucert" -o -name "openwrt-$VERSION-*-combined-efi.img.gz.ucert" \) | wc -l)"
-          test "$ucert_count" -ge 4
+          # Firmware signatures are embedded in the image; no detached .ucert files are published.
+          if find . -maxdepth 1 -type f -name '*.ucert' -print -quit | grep -q .; then
+            echo "Detached ucert sidecars must not be included in Release." >&2
+            exit 1
+          fi
 
           package_archive="AlexWrt-PassWall-APK-repositories-$VERSION.tar.gz"
           test -s "$package_archive"
@@ -116,7 +122,6 @@ jobs:
 
           files=()
           for file in *; do
-            [[ "${file,,}" == "sha256sums" ]] && continue
             files+=("$file")
           done
           if [ "${#files[@]}" -eq 0 ]; then
@@ -131,9 +136,10 @@ jobs:
           Included: LuCI zh-cn, Argon, TTYD, PassWall2.
           Optional: PassWall package with its same-build APK repository bundle (signed indexes).
 
-          Firmware ucert signatures are verified during the build; the matching usign public key
-          is installed under /etc/opkg/keys and included in this release.
-          Verify all downloaded files with SHA256SUMS.
+          Firmware ucert signatures are embedded in the firmware and verified during the build.
+          The firmware trust key is embedded under /etc/opkg/keys; the APK repository key is
+          embedded under /etc/apk/keys. No standalone certificate/public-key files are distributed.
+          Verify all release assets with SHA256SUMS.
 
           QCOW2 images are intended for new PVE virtual disks. Confirm BIOS/UEFI mode and disk
           layout before upgrading an existing installation.

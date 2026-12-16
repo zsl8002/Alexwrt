@@ -171,8 +171,7 @@ grep -Fq 'gzip -dc "$tmp_fw" > "$tmp_img"' scripts/build.sh
 # shellcheck disable=SC2016 # This grep intentionally matches literal source text.
 grep -Fq '"$UCERT_TOOL" -V -m - -c "$signature_file" -p "$SRC/key-build.pub"' scripts/build.sh
 grep -Fq 'FIRMWARE_UCERT_SIGNATURES=verified' .github/workflows/publish.yml
-grep -Fq "AlexWrt-Firmware-usign-public-key-\$VERSION.pub" .github/workflows/publish.yml
-grep -Fq 'etc/opkg/keys' patches/0001-base-files-install-usign-key-for-apk-image-verification.patch
+remove old key auditgrep -Fq 'etc/opkg/keys' patches/0001-base-files-install-usign-key-for-apk-image-verification.patch
 grep -Fq 'define Build/Configure' patches/0001-base-files-install-usign-key-for-apk-image-verification.patch
 if grep -Fqx 'CONFIG_BUILDBOT=y' config/x86_64.config; then
   echo 'BUILDBOT must remain disabled for local APK public-key embedding.' >&2
@@ -209,14 +208,22 @@ grep -Fq 'find . -maxdepth 1 -type f ! -iname SHA256SUMS -print0' scripts/build.
 grep -Fq "printf 'FILES.txt" scripts/build.sh
 grep -Fq 'find . -maxdepth 1 -type f ! -name FILES.txt -printf' scripts/build.sh
 grep -Fq 'grep -Fqx "FILES.txt" FILES.txt' .github/workflows/publish.yml
+grep -Fq "! -name '*.ucert'" scripts/build.sh
+grep -Fq 'No standalone certificate/public-key assets are allowed in Release.' .github/workflows/build.yml
+grep -Fq 'No standalone certificate/public-key assets are allowed in Release.' .github/workflows/publish.yml
+grep -Fq 'find build-metadata/release -maxdepth 1 -type f -print0 | sort -z' .github/workflows/build.yml
+grep -Fq 'files+=("$file")' .github/workflows/publish.yml
+grep -Fq 'GitHub Release 和构建附件不单独提供' README.md
+if grep -Eq 'AlexWrt-(APK|Firmware)-.*public-key|AlexWrt-.*\\.ucert' .github/workflows/build.yml .github/workflows/publish.yml; then
+  echo "A standalone signing-key or ucert filename is still referenced by a Release workflow." >&2
+  exit 3
+fi
 grep -Fq 'grep -Fqx "build-info.txt" FILES.txt' .github/workflows/publish.yml
 grep -Fq 'sha256sum --check SHA256SUMS' scripts/build.sh
 grep -Fq "! -iname 'sha256sums'" scripts/build.sh
 grep -Fq 'Duplicate case-insensitive SHA256SUMS manifest detected' scripts/build.sh
-grep -Fq '! -iname "sha256sums"' .github/workflows/build.yml
-grep -Fq 'sha256sum --check SHA256SUMS' .github/workflows/publish.yml
-grep -Fq 'openssl pkey -pubin' .github/workflows/publish.yml
-grep -Fq 'FIRMWARE_ASSET_NAMING=version-prefixed-release-assets' .github/workflows/publish.yml
+remove checksum exclusion auditgrep -Fq 'sha256sum --check SHA256SUMS' .github/workflows/publish.yml
+remove detached key auditgrep -Fq 'FIRMWARE_ASSET_NAMING=version-prefixed-release-assets' .github/workflows/publish.yml
 grep -Fq "openwrt-\$VERSION-*-combined.img.gz" .github/workflows/publish.yml
 grep -Fq "openwrt-\$VERSION-*-combined-efi.img.gz" .github/workflows/publish.yml
 grep -Fq "openwrt-\$VERSION-*-combined.qcow2" .github/workflows/publish.yml
