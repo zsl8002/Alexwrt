@@ -47,6 +47,12 @@ grep -Fq 'PassWall APK bundle is missing the selected package' scripts/build.sh
 grep -Fq 'passwall_bundle_packages=(' scripts/build.sh
 grep -Fq 'luci-app-passwall-*.apk' scripts/build.sh
 grep -Fq 'PassWall APK bundle is missing its' scripts/build.sh
+grep -Fq 'archive_listing="$ROOT/build-metadata/passwall-archive-files.txt"' scripts/build.sh
+grep -Fq 'tar -tzf "$optional_archive" > "$archive_listing"' scripts/build.sh
+if grep -Fq 'tar -tzf "$optional_archive" | grep' scripts/build.sh; then
+  echo "Do not pipe the APK archive listing into grep under pipefail." >&2
+  exit 3
+fi
 grep -Fq 'The firmware is missing its legacy PassWall feed cleanup hook.' scripts/build.sh
 grep -Fq 'OFFICIAL_DISTFEEDS=' scripts/build.sh
 # shellcheck disable=SC2016 # Match literal shell source; variables must not expand.
