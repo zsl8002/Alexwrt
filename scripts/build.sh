@@ -452,17 +452,22 @@ if [ -d "$OUT/packages" ]; then
   cp -aL "$OUT/packages" "$REPOSITORY_STAGE/target-packages"
 fi
 tar -czf "$optional_archive" -C "$REPOSITORY_STAGE" .
+# Materialize the archive listing once. Piping tar into grep -q can close
+# the pipe early, make tar report EPIPE, and fail under this script's pipefail.
+archive_listing="$ROOT/build-metadata/passwall-archive-files.txt"
+tar -tzf "$optional_archive" > "$archive_listing"
 for feed in packages luci; do
-  tar -tzf "$optional_archive" | grep -Eq "(^|/)x86_64/$feed/packages\\.adb$" || {
+  grep -Eq "(^|/)x86_64/$feed/packages\\.adb$" "$archive_listing" || {
     echo "PassWall APK bundle is missing its $feed index." >&2
     exit 25
   }
 done
 rm -rf "$REPOSITORY_STAGE"
-if tar -tzf "$optional_archive" | grep -E '(^|/)(private-key\.pem|key-build)$'; then
+if grep -E '(^|/)(private-key\\.pem|key-build)$' "$archive_listing"; then
   echo "Private signing key leaked into optional package archive." >&2
   exit 25
 fi
+rm -f "$archive_listing"
 # Trust keys remain embedded in the target root filesystem; do not export them as standalone assets.
 
 mkdir -p "$ROOT/build-metadata/firmware"
@@ -504,7 +509,7 @@ cp "$ROOT/build-metadata/build.log" "$ROOT/build-metadata/release/"
   find . -maxdepth 1 -type f ! -iname SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > "$sums_tmp"
   mv "$sums_tmp" SHA256SUMS
   # GitHub release assets and Actions artifacts are case-insensitive; publish one checksum manifest only.
-  if find . -maxdepth 1 -type f -iname sha256sums ! -name SHA256SUMS | grep -q .; then
+  if find . -maxdepth 1 -type f -iname sha256sums ! -name SHA256SUMS -print -quit | grep -q .; then
     echo 'Duplicate case-insensitive SHA256SUMS manifest detected in release staging.' >&2
     exit 26
   fi
