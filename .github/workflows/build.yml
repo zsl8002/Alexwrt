@@ -121,18 +121,18 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: Publish versioned GitHub Release
-        if: success() && github.event_name != 'push' && (github.event_name != 'workflow_dispatch' || inputs.publish_release)
+        if: success() && (github.event_name != 'workflow_dispatch' || inputs.publish_release)
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ env.OPENWRT_VERSION }}
+          RUN_NUMBER: ${{ github.run_number }}
+          OPENWRT_TAG: ${{ env.OPENWRT_TAG }}
         run: |
           set -euo pipefail
-          release_tag="AlexWrt-$VERSION"
+          # A unique tag per successful build prevents a same-version firmware
+          # rebuild from being silently skipped because its version-only tag exists.
+          release_tag="AlexWrt-$VERSION-build-$RUN_NUMBER"
           immortalwrt_branch="openwrt-${VERSION%.*}"
-          if gh release view "$release_tag" >/dev/null 2>&1; then
-            echo "Release $release_tag already exists; refusing to overwrite published firmware."
-            exit 0
-          fi
           cat > release-notes.md <<EOF
           # AlexWrt $VERSION — x86_64 / PVE
 
@@ -140,6 +140,8 @@ jobs:
           Package ecosystem: ImmortalWrt ${immortalwrt_branch} feeds.
           Included: LuCI zh-cn, Argon, TTYD, PassWall.
           Preinstalled: PassWall with a same-build signed APK repository bundle for package updates.
+
+          Build: GitHub Actions run $RUN_NUMBER.
 
           QCOW2 images are intended for new PVE virtual disks. The sysupgrade-named
           files are x86 combined disk images; verify BIOS/UEFI and partition layout
@@ -171,5 +173,5 @@ jobs:
           fi
           gh release create "$release_tag" "${files[@]}" \
             --target "$GITHUB_SHA" \
-            --title "AlexWrt OpenWrt $VERSION — x86_64" \
+            --title "AlexWrt OpenWrt $VERSION — x86_64 (build $RUN_NUMBER)" \
             --notes-file release-notes.md
