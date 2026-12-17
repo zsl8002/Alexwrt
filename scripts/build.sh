@@ -463,7 +463,7 @@ for feed in packages luci; do
   }
 done
 rm -rf "$REPOSITORY_STAGE"
-if grep -E '(^|/)(private-key\\.pem|key-build)$' "$archive_listing"; then
+if grep -E '(^|/)(private-key\.pem|key-build)$' "$archive_listing"; then
   echo "Private signing key leaked into optional package archive." >&2
   exit 25
 fi
